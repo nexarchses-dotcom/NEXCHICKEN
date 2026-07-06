@@ -1,0 +1,1553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#06111F">
+<title>Cyrabell ChickenFarm · Operations Command</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --canvas:#06111F; --panel:#0C1E33; --panel2:#10263F; --raise:#143050;
+  --hair:rgba(0,194,209,.14); --hair2:rgba(255,255,255,.06);
+  --navy:#0B1F3A; --signal:#00C2D1; --signal-dk:#0098A6;
+  --good:#22C55E; --warn:#F5A623; --alert:#EF4444;
+  --text:#E9F1F9; --muted:#7C93AC; --dim:#4E6379;
+  --disp:'Chakra Petch',system-ui,sans-serif; --body:'Inter',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,monospace;
+  --rail:216px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--body);background:var(--canvas);color:var(--text);line-height:1.55;-webkit-font-smoothing:antialiased;
+  background-image:
+    radial-gradient(1100px 600px at 78% -8%, rgba(0,194,209,.10), transparent 60%),
+    radial-gradient(900px 500px at -6% 108%, rgba(11,31,58,.7), transparent 55%);
+  background-attachment:fixed;min-height:100vh}
+h1,h2,h3,h4{font-family:var(--disp);letter-spacing:.3px;line-height:1.15;color:#fff;font-weight:600}
+.mono{font-family:var(--mono)}
+button{font-family:var(--body)}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:#173a5e;border-radius:6px;border:2px solid var(--canvas)}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ---------------- App shell ---------------- */
+.app{display:grid;grid-template-columns:var(--rail) 1fr;min-height:100vh}
+.rail{position:fixed;top:0;left:0;bottom:0;width:var(--rail);background:linear-gradient(180deg,#0A1B2E,#081522);
+  border-right:1px solid var(--hair);display:flex;flex-direction:column;z-index:60;padding:0 0 14px}
+.rail-logo{display:flex;align-items:center;gap:11px;padding:18px 18px 20px;border-bottom:1px solid var(--hair2)}
+.hex{width:34px;height:38px;flex:none;filter:drop-shadow(0 0 8px rgba(0,194,209,.55))}
+.rail-logo .nm{font-family:var(--disp);font-weight:700;font-size:14.5px;color:#fff;letter-spacing:.5px;line-height:1.05}
+.rail-logo .nm span{display:block;font-size:9px;letter-spacing:2.5px;color:var(--signal);margin-top:3px}
+.railnav{padding:14px 12px;display:flex;flex-direction:column;gap:3px}
+.railnav .lbl{font-family:var(--disp);font-size:9.5px;letter-spacing:2px;color:var(--dim);text-transform:uppercase;padding:8px 12px 6px}
+.railnav button{display:flex;align-items:center;gap:12px;width:100%;background:transparent;border:0;cursor:pointer;
+  color:var(--muted);font-family:var(--disp);font-weight:600;font-size:13.5px;letter-spacing:.3px;
+  padding:10px 12px;border-radius:10px;position:relative;transition:.16s}
+.railnav button svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7}
+.railnav button:hover{background:rgba(0,194,209,.07);color:var(--text)}
+.railnav button.active{background:linear-gradient(90deg,rgba(0,194,209,.16),rgba(0,194,209,.02));color:#fff}
+.railnav button.active::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;
+  background:var(--signal);box-shadow:0 0 12px var(--signal)}
+.railnav button.active svg{color:var(--signal)}
+.rail-foot{margin-top:auto;padding:14px 18px 4px;border-top:1px solid var(--hair2)}
+.statusdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--good);
+  box-shadow:0 0 8px var(--good);margin-right:7px;animation:pulse 2.4s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.rail-foot .s{font-size:11px;color:var(--muted);font-family:var(--mono)}
+.rail-foot .v{font-size:10px;color:var(--dim);margin-top:6px;font-family:var(--mono)}
+
+.main{grid-column:2;min-width:0}
+.topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:16px;
+  padding:14px 30px;background:rgba(6,17,31,.82);backdrop-filter:blur(14px);border-bottom:1px solid var(--hair)}
+.topbar .crumb{font-family:var(--disp);font-size:12px;letter-spacing:2px;color:var(--dim);text-transform:uppercase}
+.topbar .crumb b{color:var(--signal)}
+.topbar .cluster{margin-left:auto;display:flex;align-items:center;gap:22px}
+.clk{font-family:var(--mono);font-size:13px;color:var(--text);text-align:right;line-height:1.3}
+.clk small{display:block;color:var(--dim);font-size:10px;letter-spacing:1px}
+.sysok{display:flex;align-items:center;gap:8px;font-family:var(--disp);font-size:11px;letter-spacing:1.5px;
+  color:var(--good);text-transform:uppercase;padding:7px 13px;border:1px solid rgba(34,197,94,.3);
+  border-radius:30px;background:rgba(34,197,94,.07)}
+.content{padding:26px 30px 90px;max-width:1320px}
+
+/* view switching + load animation */
+.view{display:none}
+.view.active{display:block}
+.reveal{opacity:0;transform:translateY(14px);animation:rise .55s cubic-bezier(.22,.61,.36,1) forwards}
+.view.active .reveal:nth-child(1){animation-delay:.02s}
+.view.active .reveal:nth-child(2){animation-delay:.09s}
+.view.active .reveal:nth-child(3){animation-delay:.16s}
+.view.active .reveal:nth-child(4){animation-delay:.23s}
+.view.active .reveal:nth-child(5){animation-delay:.30s}
+.view.active .reveal:nth-child(6){animation-delay:.37s}
+@keyframes rise{to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.reveal{animation:none;opacity:1;transform:none}.statusdot{animation:none}}
+
+.head{margin-bottom:22px}
+.head .ey{font-family:var(--mono);font-size:11px;letter-spacing:4px;color:var(--signal-dk);text-transform:uppercase}
+.head h1{font-size:29px;margin-top:7px;font-weight:700}
+.head p{color:var(--muted);max-width:74ch;margin-top:7px;font-size:14px}
+
+/* ---------------- Panels ---------------- */
+.panel{background:linear-gradient(180deg,var(--panel),rgba(12,30,51,.6));border:1px solid var(--hair);
+  border-radius:16px;padding:20px;position:relative;overflow:hidden}
+.panel::before{content:"";position:absolute;inset:0 0 auto 0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(0,194,209,.5),transparent)}
+.panel > h2{font-size:15px;letter-spacing:.5px;display:flex;align-items:center;gap:9px}
+.panel > .sub{color:var(--muted);font-size:12.5px;margin:3px 0 15px}
+.panel-title-ico{width:16px;height:16px;stroke:var(--signal);fill:none;stroke-width:1.7}
+.grid{display:grid;gap:18px}
+.g-3{grid-template-columns:2fr 1fr}
+@media(max-width:1040px){.g-3{grid-template-columns:1fr}}
+
+/* ---------------- KPI instruments ---------------- */
+.kpirow{display:grid;grid-template-columns:repeat(auto-fit,minmax(184px,1fr));gap:16px;margin-bottom:18px}
+.inst{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--hair);border-radius:14px;
+  padding:16px 17px;position:relative;overflow:hidden}
+.inst::after{content:"";position:absolute;right:-30px;top:-30px;width:110px;height:110px;
+  background:radial-gradient(circle,rgba(0,194,209,.12),transparent 70%)}
+.inst .k{font-family:var(--disp);font-size:10.5px;letter-spacing:1.4px;color:var(--muted);text-transform:uppercase;display:flex;align-items:center;gap:7px}
+.inst .k svg{width:14px;height:14px;stroke:var(--signal-dk);fill:none;stroke-width:1.7}
+.inst .v{font-family:var(--mono);font-weight:600;font-size:31px;color:#fff;margin-top:9px;line-height:1;letter-spacing:-.5px}
+.inst .v small{font-size:14px;color:var(--muted);font-weight:500}
+.inst .d{font-family:var(--mono);font-size:11px;margin-top:7px;color:var(--muted)}
+.inst .d b{color:var(--good)}
+.spark{position:absolute;right:14px;bottom:12px;width:66px;height:26px;opacity:.9}
+
+/* ---------------- Hex gauges (signature) ---------------- */
+.gauges{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.gauge{display:flex;flex-direction:column;align-items:center;text-align:center;padding:6px 4px}
+.gauge svg{width:118px;height:126px;overflow:visible}
+.gauge .hexframe{stroke:var(--hair);stroke-width:1.4;fill:rgba(0,194,209,.03)}
+.gauge .track{stroke:rgba(255,255,255,.08);stroke-width:7;fill:none}
+.gauge .prog{stroke-width:7;fill:none;stroke-linecap:round;
+  transition:stroke-dashoffset 1.1s cubic-bezier(.3,.7,.3,1);filter:drop-shadow(0 0 5px currentColor)}
+.gauge .gv{font-family:var(--mono);font-weight:600;font-size:21px;fill:#fff}
+.gauge .gu{font-family:var(--mono);font-size:10px;fill:var(--muted)}
+.gauge .lab{font-family:var(--disp);font-size:11px;letter-spacing:.4px;color:var(--muted);margin-top:2px;text-transform:uppercase}
+
+/* ---------------- Ops feed ---------------- */
+.feed-item{display:flex;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--hair2)}
+.feed-item:last-child{border-bottom:0}
+.fdot{width:9px;height:9px;border-radius:50%;flex:none;box-shadow:0 0 8px currentColor}
+.fdot.alert{background:var(--alert);color:var(--alert)}
+.fdot.today{background:var(--signal);color:var(--signal)}
+.fdot.soon{background:var(--dim);color:transparent;box-shadow:none}
+.feed-item .ft{flex:1;min-width:0}
+.feed-item .ft .s{font-family:var(--disp);font-size:10px;letter-spacing:.4px;color:var(--dim);text-transform:uppercase}
+.feed-item .ft .x{font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.feed-item .fd{font-family:var(--mono);font-size:11px;color:var(--muted);white-space:nowrap}
+.feed-item .fd.alert{color:var(--alert)}
+.feed-item .fd.today{color:var(--signal)}
+
+/* ---------------- Buttons / chips ---------------- */
+.btn{font-family:var(--disp);font-weight:600;font-size:12.5px;letter-spacing:.5px;text-transform:uppercase;
+  border:1px solid var(--hair);background:rgba(0,194,209,.05);color:var(--text);padding:9px 15px;border-radius:9px;
+  cursor:pointer;transition:.16s}
+.btn:hover{border-color:var(--signal);color:#fff;background:rgba(0,194,209,.13);box-shadow:0 0 0 3px rgba(0,194,209,.08)}
+.btn.primary{background:var(--signal);border-color:var(--signal);color:#04222a}
+.btn.primary:hover{background:#2ad4e2;box-shadow:0 0 16px rgba(0,194,209,.4)}
+.btn.ghost{background:transparent}
+.btn.sm{padding:7px 11px;font-size:11px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
+.saved{font-family:var(--mono);font-size:12px;color:var(--good);opacity:0;transition:.3s}
+.saved.show{opacity:1}
+.chip{font-family:var(--disp);font-weight:700;font-size:9.5px;letter-spacing:.5px;padding:3px 8px;border-radius:6px;text-transform:uppercase;white-space:nowrap}
+.chip.grow{background:rgba(28,95,176,.2);color:#5aa0ff}
+.chip.lay{background:rgba(183,121,31,.2);color:#f0b45f}
+
+/* ---------------- Feed calculator ---------------- */
+.feedgrid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:980px){.feedgrid{grid-template-columns:1fr}}
+table.feed{width:100%;border-collapse:collapse;font-size:13px}
+table.feed th{font-family:var(--disp);font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);
+  text-align:left;padding:8px 7px;border-bottom:1px solid var(--hair)}
+table.feed th:not(:first-child){text-align:center}
+table.feed td{padding:4px 7px;border-bottom:1px solid var(--hair2)}
+table.feed td:first-child{color:var(--text)}
+.inp{width:70px;text-align:right;font-family:var(--mono);font-size:13px;font-weight:600;color:var(--signal);
+  border:1px solid var(--hair);border-radius:7px;padding:5px 8px;background:rgba(0,194,209,.05);transition:.15s}
+.inp:focus{outline:none;border-color:var(--signal);box-shadow:0 0 0 3px rgba(0,194,209,.15);background:rgba(0,194,209,.1)}
+.cc{text-align:center}.cr{text-align:right;font-family:var(--mono);color:var(--text)}
+.cpct{text-align:right;font-family:var(--mono);color:var(--muted);font-size:12px}
+tr.total td{border-top:1px solid var(--hair);border-bottom:0;padding-top:9px;font-family:var(--mono);font-weight:600;color:#fff}
+tr.total td:first-child{font-family:var(--disp);font-size:12px;letter-spacing:.5px;color:var(--signal)}
+
+.nutbar{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.nb{border:1px solid var(--hair);border-radius:12px;padding:13px;background:rgba(16,38,63,.5)}
+.nb .l{font-family:var(--disp);font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+.nb .row{display:flex;align-items:baseline;justify-content:space-between;margin-top:4px}
+.nb .val{font-family:var(--mono);font-size:23px;font-weight:600;color:#fff}
+.nb .tg{font-family:var(--mono);font-size:10.5px;color:var(--dim)}
+.meter{height:6px;border-radius:4px;background:rgba(255,255,255,.08);margin-top:9px;overflow:hidden;position:relative}
+.meter i{display:block;height:100%;border-radius:4px;transition:width .5s,background .3s}
+.nb .st{font-family:var(--disp);font-weight:700;font-size:10px;letter-spacing:.6px;text-transform:uppercase;margin-top:9px;display:inline-block}
+.st.ok{color:var(--good)} .st.bad{color:var(--alert)}
+
+.outs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:11px;margin-top:16px}
+.out{border:1px solid var(--hair);border-radius:12px;padding:13px 14px;background:linear-gradient(180deg,var(--panel2),var(--panel))}
+.out.hero{border-color:rgba(0,194,209,.45);background:linear-gradient(180deg,rgba(0,194,209,.16),rgba(0,194,209,.03));
+  box-shadow:0 0 24px rgba(0,194,209,.12) inset}
+.out .k{font-family:var(--disp);font-size:9.5px;letter-spacing:.8px;text-transform:uppercase;color:var(--muted)}
+.out .v{font-family:var(--mono);font-size:21px;font-weight:600;color:#fff;margin-top:5px}
+.out.hero .v{color:var(--signal)}
+.params{display:flex;flex-wrap:wrap;gap:14px;margin-top:15px;padding-top:14px;border-top:1px dashed var(--hair)}
+.params .p{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
+.params .p .inp{width:64px}
+
+/* ---------------- Forms ---------------- */
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:13px;align-items:end}
+.fld label{display:block;font-family:var(--disp);font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.fld input,.fld select{width:100%;background:rgba(16,38,63,.6);border:1px solid var(--hair);border-radius:9px;
+  padding:9px 11px;color:var(--text);font-family:var(--body);font-size:14px}
+.fld input:focus,.fld select:focus{outline:none;border-color:var(--signal);box-shadow:0 0 0 3px rgba(0,194,209,.13)}
+.fld select option{background:#0C1E33}
+
+/* ---------------- Planning ---------------- */
+.agenda-item{display:flex;align-items:center;gap:13px;padding:11px 13px;border:1px solid var(--hair);border-radius:11px;margin-bottom:9px;background:rgba(16,38,63,.4);transition:.15s}
+.agenda-item:hover{border-color:rgba(0,194,209,.35)}
+.agenda-item.overdue{border-color:rgba(239,68,68,.4);background:rgba(239,68,68,.06)}
+.agenda-item.today{border-color:rgba(0,194,209,.45);background:rgba(0,194,209,.06)}
+.dchip{font-family:var(--mono);font-weight:600;font-size:10.5px;text-align:center;min-width:52px;padding:7px 4px;border-radius:9px;
+  background:var(--navy);color:#fff;line-height:1.1;border:1px solid var(--hair)}
+.dchip .d{font-size:16px;display:block}
+.agenda-item.overdue .dchip{background:rgba(239,68,68,.15);border-color:rgba(239,68,68,.5);color:#ff9c92}
+.agenda-item.today .dchip{background:rgba(0,194,209,.15);border-color:rgba(0,194,209,.5);color:var(--signal)}
+.agenda-item .meta{flex:1;min-width:0}
+.agenda-item .meta .s{font-family:var(--disp);font-size:10px;letter-spacing:.4px;color:var(--dim);text-transform:uppercase}
+.agenda-item .meta .x{font-size:13px;color:var(--text)}
+.flag{font-family:var(--mono);font-size:10.5px;padding:3px 9px;border-radius:20px;white-space:nowrap}
+.flag.overdue{background:rgba(239,68,68,.14);color:#ff9c92}
+.flag.today{background:rgba(0,194,209,.14);color:var(--signal)}
+.flag.soon{background:rgba(255,255,255,.05);color:var(--muted)}
+.cat{font-family:var(--disp);font-weight:700;font-size:9px;letter-spacing:.5px;padding:2px 7px;border-radius:5px;text-transform:uppercase;white-space:nowrap}
+.cat.vaccine{background:rgba(239,68,68,.16);color:#ff9c92}
+.cat.feed{background:rgba(28,95,176,.22);color:#6aa8ff}
+.cat.brooding{background:rgba(245,166,35,.18);color:#f5c072}
+.cat.milestone{background:rgba(34,197,94,.16);color:#5fd98a}
+.cat.manage{background:rgba(255,255,255,.07);color:var(--muted)}
+.cat.daily{background:rgba(28,95,176,.22);color:#6aa8ff}
+.cat.weekly{background:rgba(34,197,94,.16);color:#5fd98a}
+.cat.monthly{background:rgba(245,166,35,.18);color:#f5c072}
+.cat.quarterly{background:rgba(122,63,176,.24);color:#c39bef}
+
+.batch{border:1px solid var(--hair);border-radius:13px;margin-bottom:14px;overflow:hidden;background:rgba(12,30,51,.5)}
+.batch-h{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:13px 16px;
+  background:linear-gradient(90deg,rgba(0,194,209,.1),rgba(11,31,58,.3));border-bottom:1px solid var(--hair)}
+.batch-h h3{font-size:15px}
+.batch-h .age{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+.batch-h .prog{margin-left:auto;display:flex;align-items:center;gap:9px;font-family:var(--mono);font-size:12px;color:var(--signal)}
+.pbar{width:82px;height:6px;background:rgba(255,255,255,.1);border-radius:4px;overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--signal);box-shadow:0 0 8px var(--signal)}
+.delb{background:rgba(255,255,255,.07);border:0;color:var(--muted);width:26px;height:26px;border-radius:7px;cursor:pointer;font-size:15px}
+.delb:hover{background:var(--alert);color:#fff}
+.tline{padding:4px 14px 10px;position:relative}
+.task{display:flex;align-items:flex-start;gap:12px;padding:9px 4px 9px 0;position:relative}
+.task + .task{border-top:1px solid var(--hair2)}
+.task input[type=checkbox]{width:17px;height:17px;margin-top:2px;accent-color:var(--signal);cursor:pointer;flex:none}
+.task .td{font-family:var(--mono);font-size:11px;color:var(--muted);min-width:56px;flex:none;margin-top:1px;line-height:1.3}
+.task.overdue .td{color:#ff9c92}
+.task .tm{flex:1;min-width:0}
+.task .tx{font-size:13px;color:var(--text)}
+.task.done .tx{text-decoration:line-through;color:var(--dim)}
+.task .tb{margin-top:4px}
+
+.mrow{display:flex;align-items:center;gap:13px;padding:12px 14px;border:1px solid var(--hair);border-radius:11px;margin-bottom:9px;background:rgba(16,38,63,.4);flex-wrap:wrap}
+.mrow .mx{flex:1;min-width:190px;font-size:13px;color:var(--text)}
+.mrow .md{font-family:var(--mono);font-size:12px;text-align:right;min-width:130px;color:var(--muted)}
+.mrow .md .l{display:block;font-family:var(--disp);font-size:9px;letter-spacing:.5px;text-transform:uppercase;color:var(--dim)}
+@media(max-width:600px){.mrow .md{text-align:left;min-width:0}}
+
+/* ---------------- Records ---------------- */
+canvas{display:block;width:100%}
+table.rec{width:100%;border-collapse:collapse;font-size:13px}
+table.rec th{font-family:var(--disp);font-size:10px;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);text-align:left;padding:9px 8px;border-bottom:1px solid var(--hair)}
+table.rec td{padding:8px;border-bottom:1px solid var(--hair2);color:var(--text)}
+table.rec .del{color:var(--alert);background:none;border:0;cursor:pointer;font-size:15px}
+.empty{text-align:center;color:var(--dim);padding:26px;font-size:13px}
+
+/* ---------------- Manual ---------------- */
+.mwrap{display:grid;grid-template-columns:236px 1fr;gap:24px;align-items:start}
+@media(max-width:980px){.mwrap{grid-template-columns:1fr}.mnav{position:static!important;max-height:none!important}}
+.mnav{position:sticky;top:88px;background:rgba(12,30,51,.6);border:1px solid var(--hair);border-radius:13px;padding:10px;max-height:calc(100vh-120px);overflow:auto}
+.mnav a{display:block;font-size:12.5px;color:var(--muted);padding:7px 10px;border-radius:8px;border-left:2px solid transparent}
+.mnav a:hover{background:rgba(0,194,209,.07);color:var(--text)}
+.mnav a.part{font-family:var(--disp);font-weight:700;color:var(--signal);font-size:11px;letter-spacing:.5px;text-transform:uppercase;margin-top:9px}
+.mnav a.sub{padding-left:18px}
+.mbody h2{font-size:21px;margin:26px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--hair);color:#fff}
+.mbody h2:first-child{margin-top:0}
+.mbody h3{font-size:15px;color:var(--signal);margin:18px 0 7px}
+.mbody p{margin:0 0 11px;color:#cddcea}
+.mbody ul{list-style:none;margin:0 0 13px;padding:0}
+.mbody li{position:relative;padding-left:20px;margin-bottom:6px;color:#cddcea}
+.mbody li::before{content:"";position:absolute;left:3px;top:9px;width:6px;height:6px;background:var(--signal);border-radius:50%;box-shadow:0 0 6px var(--signal)}
+.mbody ol{margin:0 0 13px;padding-left:22px;color:#cddcea}
+.mbody ol li{padding-left:4px}.mbody ol li::before{display:none}
+.note{background:rgba(34,197,94,.08);border-left:3px solid var(--good);border-radius:0 9px 9px 0;padding:11px 15px;margin:12px 0;font-size:13.5px;color:#cddcea}
+.note.warn{background:rgba(245,166,35,.09);border-color:var(--warn)}
+.note b{color:#fff}
+.mtable{width:100%;border-collapse:collapse;font-size:12.5px;margin:12px 0}
+.mtable th{background:rgba(0,194,209,.1);color:var(--signal);text-align:left;padding:8px;font-family:var(--disp);font-size:10.5px;text-transform:uppercase;letter-spacing:.3px;border:1px solid var(--hair)}
+.mtable td{padding:7px 8px;border:1px solid var(--hair2);vertical-align:top;color:#cddcea}
+.mtable td:first-child{color:#fff;font-weight:500}
+
+/* quick actions on dashboard */
+.qa{display:flex;gap:10px;flex-wrap:wrap}
+.qa button{flex:1;min-width:130px;display:flex;flex-direction:column;gap:8px;align-items:flex-start;
+  background:rgba(16,38,63,.5);border:1px solid var(--hair);border-radius:12px;padding:14px;cursor:pointer;transition:.16s;text-align:left}
+.qa button:hover{border-color:var(--signal);background:rgba(0,194,209,.08);transform:translateY(-2px)}
+.qa button svg{width:20px;height:20px;stroke:var(--signal);fill:none;stroke-width:1.7}
+.qa button .t{font-family:var(--disp);font-weight:600;font-size:13px;color:#fff}
+.qa button .d{font-size:11px;color:var(--muted)}
+
+@media(max-width:820px){
+  :root{--rail:0px}
+  .rail{display:none!important}
+  .app{grid-template-columns:1fr}
+  .content{padding:20px 16px 96px}
+  .topbar{padding:12px 16px}
+  .mtabbar{display:flex!important}
+}
+.mtabbar{display:none;position:fixed;bottom:0;left:0;right:0;z-index:70;background:rgba(8,21,34,.96);
+  backdrop-filter:blur(12px);border-top:1px solid var(--hair);padding:6px}
+.mtabbar button{flex:1;background:none;border:0;color:var(--muted);font-family:var(--disp);font-size:9.5px;
+  letter-spacing:.3px;text-transform:uppercase;padding:7px 2px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}
+.mtabbar button svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.7}
+.mtabbar button.active{color:var(--signal)}
+
+/* ---------- Scan · Tag & Trace ---------- */
+.scanmode{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:6px}
+.scanmode button{font-family:var(--disp);font-weight:600;font-size:11.5px;letter-spacing:.4px;text-transform:uppercase;
+  border:1px solid var(--hair);background:rgba(16,38,63,.5);color:var(--muted);padding:8px 13px;border-radius:9px;cursor:pointer;transition:.15s}
+.scanmode button:hover{color:var(--text);border-color:rgba(0,194,209,.4)}
+.scanmode button.on{background:var(--signal);border-color:var(--signal);color:#04222a;box-shadow:0 0 14px rgba(0,194,209,.35)}
+.scancols{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:900px){.scancols{grid-template-columns:1fr}}
+.camwrap{position:relative;border-radius:14px;overflow:hidden;background:#02080F;aspect-ratio:4/3;border:1px solid var(--hair);display:flex;align-items:center;justify-content:center}
+.camwrap video{width:100%;height:100%;object-fit:cover;display:none}
+.camwrap.live video{display:block}
+.camwrap .placeholder{color:var(--dim);font-size:13px;text-align:center;padding:24px;font-family:var(--mono)}
+.camwrap.live .placeholder{display:none}
+.reticle{position:absolute;inset:14%;pointer-events:none;display:none}
+.camwrap.live .reticle{display:block}
+.reticle::before,.reticle::after{content:"";position:absolute;width:26px;height:26px;border:2px solid var(--signal)}
+.reticle span{position:absolute;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--signal),transparent);
+  box-shadow:0 0 10px var(--signal);animation:scanline 2s ease-in-out infinite}
+@keyframes scanline{0%{top:2%}50%{top:96%}100%{top:2%}}
+.rc1{top:0;left:0;border-right:0;border-bottom:0}.rc2{top:0;right:0;border-left:0;border-bottom:0}
+.rc3{bottom:0;left:0;border-right:0;border-top:0}.rc4{bottom:0;right:0;border-left:0;border-top:0}
+.reticle b{position:absolute;width:26px;height:26px;border:2px solid var(--signal)}
+.camstatus{font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-top:10px;min-height:16px}
+.scanfield{display:flex;gap:9px;margin-top:4px}
+.scanfield input{flex:1;background:rgba(0,194,209,.06);border:1px solid rgba(0,194,209,.35);border-radius:10px;
+  padding:12px 14px;color:#fff;font-family:var(--mono);font-size:15px;letter-spacing:1px}
+.scanfield input:focus{outline:none;border-color:var(--signal);box-shadow:0 0 0 3px rgba(0,194,209,.15)}
+.scanfield input::placeholder{color:var(--dim);letter-spacing:.3px}
+.flashwrap{position:relative}
+.flash{position:absolute;inset:0;border-radius:10px;border:2px solid var(--good);opacity:0;pointer-events:none}
+.flash.go{animation:flash .5s ease}
+@keyframes flash{0%{opacity:.9;box-shadow:0 0 22px var(--good)}100%{opacity:0}}
+.scanhint{font-size:12px;color:var(--muted);margin-top:12px;line-height:1.6}
+.scanhint b{color:var(--signal)}
+.scanlog{max-height:340px;overflow:auto}
+.slog{display:flex;align-items:center;gap:11px;padding:10px 0;border-bottom:1px solid var(--hair2)}
+.slog:last-child{border-bottom:0}
+.slog .sc{font-family:var(--mono);font-size:13px;color:#fff;font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slog .st{font-family:var(--mono);font-size:11px;color:var(--muted);white-space:nowrap}
+.slog .src{font-family:var(--disp);font-size:8.5px;letter-spacing:.5px;text-transform:uppercase;color:var(--dim);
+  border:1px solid var(--hair);border-radius:5px;padding:2px 6px}
+.stat{font-family:var(--disp);font-weight:700;font-size:9px;letter-spacing:.5px;padding:3px 8px;border-radius:6px;text-transform:uppercase;white-space:nowrap}
+.stat.identify{background:rgba(0,194,209,.16);color:var(--signal)}
+.stat.healthy{background:rgba(34,197,94,.16);color:#5fd98a}
+.stat.vaccinated{background:rgba(28,95,176,.22);color:#6aa8ff}
+.stat.weighed{background:rgba(0,194,209,.16);color:var(--signal)}
+.stat.treatment{background:rgba(245,166,35,.18);color:#f5c072}
+.stat.transferred{background:rgba(122,63,176,.24);color:#c39bef}
+.stat.sold{background:rgba(255,255,255,.08);color:var(--muted)}
+.stat.mortality{background:rgba(239,68,68,.16);color:#ff9c92}
+table.reg{width:100%;border-collapse:collapse;font-size:12.5px}
+table.reg th{font-family:var(--disp);font-size:10px;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);text-align:left;padding:8px;border-bottom:1px solid var(--hair)}
+table.reg td{padding:8px;border-bottom:1px solid var(--hair2);color:var(--text)}
+table.reg td:first-child{font-family:var(--mono);color:#fff}
+table.reg .del{color:var(--alert);background:none;border:0;cursor:pointer;font-size:15px}
+.reg-search{background:rgba(16,38,63,.6);border:1px solid var(--hair);border-radius:9px;padding:8px 12px;color:var(--text);font-size:13px;width:210px;max-width:100%}
+.reg-search:focus{outline:none;border-color:var(--signal)}
+.unithist{background:rgba(2,8,15,.5);border-radius:8px;padding:10px 12px;margin:2px 0 6px;font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+.unithist div{padding:2px 0}
+
+@media print{.rail,.topbar,.mtabbar,.toolbar,.mnav,.delb,.del{display:none!important}
+  body{background:#fff;color:#000}.app{grid-template-columns:1fr}.content{padding:0}
+  .panel,.inst{border-color:#ccc;background:#fff}}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ===== RAIL ===== -->
+  <aside class="rail">
+    <div class="rail-logo">
+      <svg class="hex" viewBox="0 0 40 44"><path d="M20 1.5 L37 11 V33 L20 42.5 L3 33 V11 Z" stroke="#00C2D1" stroke-width="2.2" fill="rgba(0,194,209,.08)"/><path d="M20 12 L28 16.5 V25.5 L20 30 L12 25.5 V16.5 Z" fill="#00C2D1"/></svg>
+      <div class="nm">CYRABELL<span>CHICKENFARM</span></div>
+    </div>
+    <nav class="railnav" id="rnav">
+      <div class="lbl">Operations</div>
+      <button data-view="cmd" class="active">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Command</button>
+      <button data-view="feed">
+        <svg viewBox="0 0 24 24"><path d="M4 20V10M9 20V4M14 20v-7M19 20V8"/></svg>Feed Calculator</button>
+      <button data-view="planning">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>Planning</button>
+      <button data-view="records">
+        <svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 14l3-4 3 2 4-6"/></svg>Records</button>
+      <button data-view="scan">
+        <svg viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2"/><path d="M7 12h10"/></svg>Scan · Tag</button>
+      <div class="lbl">Reference</div>
+      <button data-view="manual">
+        <svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z"/><path d="M4 19h15"/></svg>Manual</button>
+    </nav>
+    <div class="rail-foot">
+      <div class="s"><span class="statusdot"></span>Systems nominal</div>
+      <div class="v">v2.0 · runs offline</div>
+    </div>
+  </aside>
+
+  <!-- ===== MAIN ===== -->
+  <div class="main">
+    <div class="topbar">
+      <div class="crumb">CYRABELL / <b id="crumb">COMMAND</b></div>
+      <div class="cluster">
+        <div class="sysok"><span class="statusdot"></span><span id="sysline">Live</span></div>
+        <div class="clk"><span id="clkTime">--:--</span><small id="clkDate">—</small></div>
+      </div>
+    </div>
+    <div class="content">
+
+      <!-- ===================== COMMAND ===================== -->
+      <section class="view active" id="cmd">
+        <div class="head reveal">
+          <div class="ey">Operations Command Center</div>
+          <h1>Farm at a glance</h1>
+          <p>Live status across flocks, feed economics, and the operations schedule — computed on this device from your own data.</p>
+        </div>
+        <div class="kpirow reveal" id="kpirow"></div>
+        <div class="grid g-3">
+          <div class="panel reveal">
+            <h2><svg class="panel-title-ico" viewBox="0 0 24 24"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg>Lay-rate scope</h2>
+            <div class="sub">Percentage of hens laying per day — last 30 records</div>
+            <canvas id="scope" height="220"></canvas>
+          </div>
+          <div class="panel reveal">
+            <h2><svg class="panel-title-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Today &amp; overdue</h2>
+            <div class="sub">Next 7 days across all plans</div>
+            <div id="cmdFeed"></div>
+          </div>
+        </div>
+        <div class="grid" style="grid-template-columns:1fr 1fr;margin-top:18px">
+          <div class="panel reveal">
+            <h2><svg class="panel-title-ico" viewBox="0 0 24 24"><path d="M12 2l3 6 6 .9-4.5 4.3L18 20l-6-3.2L6 20l1.5-6.8L3 8.9 9 8z"/></svg>Performance index</h2>
+            <div class="sub">Live gauges vs operating targets</div>
+            <div class="gauges" id="gauges"></div>
+          </div>
+          <div class="panel reveal">
+            <h2><svg class="panel-title-ico" viewBox="0 0 24 24"><path d="M13 2L3 14h7l-1 8 10-12h-7z"/></svg>Quick actions</h2>
+            <div class="sub">Jump straight into a workflow</div>
+            <div class="qa" style="margin-top:6px">
+              <button data-view="feed"><svg viewBox="0 0 24 24"><path d="M4 20V10M9 20V4M14 20v-7M19 20V8"/></svg><span class="t">Formulate feed</span><span class="d">Price a batch, check protein/calcium</span></button>
+              <button data-view="planning"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg><span class="t">New batch plan</span><span class="d">Auto-build the schedule</span></button>
+              <button data-view="records"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 14l3-4 3 2 4-6"/></svg><span class="t">Log today</span><span class="d">Eggs, feed, mortality</span></button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== FEED ===================== -->
+      <section class="view" id="feed">
+        <div class="head reveal">
+          <div class="ey">Feed Formulation</div>
+          <h1>Feed Cost Calculator</h1>
+          <p>Signal-blue cells are live inputs — edit kilos and prices. Protein, calcium, and every cost recompute instantly and save on this device.</p>
+        </div>
+        <div class="toolbar reveal">
+          <button class="btn primary" id="saveBtn">Save</button>
+          <button class="btn" id="resetBtn">Reset defaults</button>
+          <button class="btn ghost" onclick="window.print()">Print / PDF</button>
+          <span class="saved" id="savedTag">✓ Saved on this device</span>
+        </div>
+        <div class="feedgrid reveal" id="feedGrid"></div>
+      </section>
+
+      <!-- ===================== PLANNING ===================== -->
+      <section class="view" id="planning">
+        <div class="head reveal">
+          <div class="ey">Operations &amp; Maintenance</div>
+          <h1>Planning &amp; Scheduling</h1>
+          <p>Create a batch and the full timeline builds itself — brooding, feed switches, every vaccination date, and market or point-of-lay. Maintenance recurs and flags when due.</p>
+        </div>
+        <div class="panel reveal" style="margin-bottom:18px">
+          <h2><svg class="panel-title-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>This week &amp; overdue</h2>
+          <div class="sub">Everything due in the next 7 days across all batches and maintenance</div>
+          <div id="agenda"></div>
+        </div>
+        <div class="panel reveal" style="margin-bottom:18px">
+          <h2><svg class="panel-title-ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New batch plan</h2>
+          <div class="sub">Placement date is day-old-chick delivery — the schedule generates from it</div>
+          <div class="form">
+            <div class="fld"><label>Batch name</label><input id="b_name" placeholder="Broiler B-07"></div>
+            <div class="fld"><label>Type</label><select id="b_type"><option value="broiler">Broiler (grow-out)</option><option value="layer">Layer (pullet → lay)</option></select></div>
+            <div class="fld"><label>Placement date</label><input type="date" id="b_start"></div>
+            <div class="fld"><label>Birds</label><input type="number" id="b_birds" min="0" placeholder="500"></div>
+            <div class="fld"><button class="btn primary" id="addBatch" style="width:100%">Create plan</button></div>
+          </div>
+        </div>
+        <div class="panel reveal" style="margin-bottom:18px">
+          <h2><svg class="panel-title-ico" viewBox="0 0 24 24"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg>Batch timelines</h2>
+          <div class="sub">Tick tasks as you complete them — overdue dates turn red</div>
+          <div id="batchList"></div>
+        </div>
+        <div class="panel reveal">
+          <h2><svg class="panel-title-ico" viewBox="0 0 24 24"><path d="M14 6l4 4M4 20l4-1 10-10-3-3L5 16z"/></svg>Maintenance schedule</h2>
+          <div class="sub">Recurring tasks from the manual — "Done" rolls the next due date forward</div>
+          <div id="maintList"></div>
+          <div style="margin-top:14px;padding-top:14px;border-top:1px dashed var(--hair)">
+            <div class="form">
+              <div class="fld" style="flex:2"><label>Custom task</label><input id="mt_task" placeholder="Grease egg-conveyor bearings"></div>
+              <div class="fld"><label>Every (days)</label><input type="number" id="mt_int" min="1" placeholder="14"></div>
+              <div class="fld"><label>Band</label><select id="mt_cat"><option>Daily</option><option>Weekly</option><option selected>Monthly</option><option>Quarterly</option></select></div>
+              <div class="fld"><button class="btn" id="addMaint" style="width:100%">Add</button></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== RECORDS ===================== -->
+      <section class="view" id="records">
+        <div class="head reveal">
+          <div class="ey">Daily Log</div>
+          <h1>Farm Records</h1>
+          <p>Log each day's numbers. Lay rate, feed-per-egg, and totals compute automatically and stay on this device.</p>
+        </div>
+        <div class="kpirow reveal" id="recKpis"></div>
+        <div class="panel reveal" style="margin-bottom:18px">
+          <h2><svg class="panel-title-ico" viewBox="0 0 24 24"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg>Lay-rate trend</h2>
+          <div class="sub">Percentage of hens laying per day</div>
+          <canvas id="chart" height="200"></canvas>
+        </div>
+        <div class="panel reveal" style="margin-bottom:18px">
+          <h2><svg class="panel-title-ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add entry</h2>
+          <div class="sub">Fill what applies — leave the rest blank</div>
+          <div class="form">
+            <div class="fld"><label>Date</label><input type="date" id="r_date"></div>
+            <div class="fld"><label>Hens (layers)</label><input type="number" id="r_hens" min="0" placeholder="0"></div>
+            <div class="fld"><label>Eggs</label><input type="number" id="r_eggs" min="0" placeholder="0"></div>
+            <div class="fld"><label>Cracked/dirty</label><input type="number" id="r_crack" min="0" placeholder="0"></div>
+            <div class="fld"><label>Feed (kg)</label><input type="number" id="r_feed" min="0" step="0.1" placeholder="0"></div>
+            <div class="fld"><label>Mortality</label><input type="number" id="r_dead" min="0" placeholder="0"></div>
+            <div class="fld"><button class="btn primary" id="addRec" style="width:100%">Add</button></div>
+          </div>
+        </div>
+        <div class="panel reveal">
+          <h2><svg class="panel-title-ico" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>History</h2>
+          <div class="sub" id="recCount"></div>
+          <div style="overflow:auto"><table class="rec" id="recTable"></table></div>
+          <div class="toolbar" style="margin-top:14px;margin-bottom:0">
+            <button class="btn ghost sm" id="exportRec">Export CSV</button>
+            <button class="btn ghost sm" id="clearRec">Clear all</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== SCAN · TAG & TRACE ===================== -->
+      <section class="view" id="scan">
+        <div class="head reveal">
+          <div class="ey">Bird Identification</div>
+          <h1>Scan · Tag &amp; Trace</h1>
+          <p>Identify birds and crates by barcode or RFID and log a status in one tap. Works with your phone camera, a USB/Bluetooth handheld scanner, or an RFID reader — all offline, all on this device.</p>
+        </div>
+
+        <div class="panel reveal" style="margin-bottom:18px">
+          <h2><svg class="panel-title-ico" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>Scan mode</h2>
+          <div class="sub">Pick the operation, then scan — every scan logs this status. Batch-scan a whole crate in one mode.</div>
+          <div class="scanmode" id="scanMode"></div>
+          <div class="params" style="margin-top:14px" id="scanParams"></div>
+        </div>
+
+        <div class="scancols reveal">
+          <div class="panel">
+            <h2><svg class="panel-title-ico" viewBox="0 0 24 24"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>Phone camera</h2>
+            <div class="sub">Live barcode / QR decoding</div>
+            <div class="flashwrap">
+              <div class="camwrap" id="camWrap">
+                <video id="camVideo" playsinline muted></video>
+                <div class="reticle"><b class="rc1"></b><b class="rc2"></b><b class="rc3"></b><b class="rc4"></b><span></span></div>
+                <div class="placeholder">Camera preview<br>Tap "Start camera" and allow access</div>
+              </div>
+              <div class="flash" id="camFlash"></div>
+            </div>
+            <div class="camstatus" id="camStatus"></div>
+            <div class="toolbar" style="margin:12px 0 0">
+              <button class="btn primary sm" id="camStart">Start camera</button>
+              <button class="btn ghost sm" id="camStop">Stop</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h2><svg class="panel-title-ico" viewBox="0 0 24 24"><path d="M4 7v10M7 7v10M10 7v10M14 7v10M17 7v10M20 7v10"/></svg>Scanner / RFID / manual</h2>
+            <div class="sub">USB &amp; Bluetooth scanners and keyboard-wedge RFID readers type here automatically</div>
+            <div class="flashwrap">
+              <form id="scanForm" class="scanfield" autocomplete="off">
+                <input id="scanField" placeholder="Scan or type a code, then Enter" autocomplete="off" inputmode="text">
+                <button class="btn primary sm" type="submit">Enter</button>
+              </form>
+              <div class="flash" id="fieldFlash"></div>
+            </div>
+            <div class="scanhint">
+              <b>USB / Bluetooth scanner:</b> plug in or pair — it acts as a keyboard. Keep this field focused (it re-focuses automatically) and scans land instantly.<br>
+              <b>RFID reader:</b> most poultry leg-band / wing-tag readers are keyboard-wedge — the tag ID types in the same way.<br>
+              <b>No hardware?</b> Type a code and press Enter, or use the camera.
+            </div>
+            <div class="kpirow" style="margin-top:16px" id="scanKpis"></div>
+          </div>
+        </div>
+
+        <div class="panel reveal" style="margin-top:18px">
+          <h2><svg class="panel-title-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Live scan log</h2>
+          <div class="sub">Most recent scans across all sources</div>
+          <div class="scanlog" id="scanLog"></div>
+        </div>
+
+        <div class="panel reveal" style="margin-top:18px">
+          <h2 style="display:flex;align-items:center;gap:9px;flex-wrap:wrap">
+            <svg class="panel-title-ico" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Bird / unit registry
+            <input class="reg-search" id="regSearch" placeholder="Search code / status…" style="margin-left:auto">
+          </h2>
+          <div class="sub" id="regCount"></div>
+          <div style="overflow:auto"><table class="reg" id="regTable"></table></div>
+          <div class="toolbar" style="margin-top:14px;margin-bottom:0">
+            <button class="btn ghost sm" id="exportUnits">Export CSV</button>
+            <button class="btn ghost sm" id="clearUnits">Clear registry</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== MANUAL ===================== -->
+      <section class="view" id="manual">
+        <div class="head reveal">
+          <div class="ey">Reference</div>
+          <h1>Operations Manual</h1>
+          <p>Installation · Operations · Health · Maintenance. Written for Philippine conditions and local ingredients.</p>
+        </div>
+        <div class="mwrap reveal">
+          <div class="mnav" id="mnav"></div>
+          <div class="mbody" id="mbody"></div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<!-- mobile tab bar -->
+<nav class="mtabbar" id="mtab">
+  <button data-view="cmd" class="active"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Command</button>
+  <button data-view="feed"><svg viewBox="0 0 24 24"><path d="M4 20V10M9 20V4M14 20v-7M19 20V8"/></svg>Feed</button>
+  <button data-view="planning"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>Plan</button>
+  <button data-view="records"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 14l3-4 3 2 4-6"/></svg>Records</button>
+  <button data-view="scan"><svg viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2"/><path d="M7 12h10"/></svg>Scan</button>
+  <button data-view="manual"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z"/></svg>Manual</button>
+</nav>
+
+<script>
+/* ============================================================
+   CYRABELL CHICKENFARM v2 — Operations Command Center
+   Single file · localStorage · fully offline
+   ============================================================ */
+const LS={feed:'cbcf_feed_v1',params:'cbcf_params_v1',recs:'cbcf_recs_v1',batches:'cbcf_batches_v1',maint:'cbcf_maint_v1',units:'cbcf_units_v1',scans:'cbcf_scans_v1'};
+const peso=n=>'₱'+(isFinite(n)?n:0).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
+const load=(k,f)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??f;}catch(e){return f;}};
+
+const DEFAULTS=[
+ ["Yellow corn",50,48,28,8.5,0.02],["Soybean meal (SBOM)",22,16,42,44,0.30],
+ ["Rice bran (darak, D1)",10,12,18,12,0.07],["Copra meal",6,6,16,21,0.10],
+ ["Fish meal (local)",5,4,55,55,5.0],["Ipil-ipil leaf meal",3,3,12,24,1.50],
+ ["Limestone / oyster shell",1,8.5,8,0,38],["Dicalcium phosphate",1.5,1.5,60,0,23],
+ ["Salt (iodized)",0.5,0.4,15,0,0],["Vit-min premix",0.5,0.5,180,0,0],
+ ["Methionine + Lysine",0.3,0.15,320,0,0]];
+const TARGETS={grower:{cpLo:18,cpHi:20,caLo:0.8,caHi:1.2},layer:{cpLo:16,cpHi:18,caLo:3.5,caHi:4.0}};
+
+let feed=load(LS.feed,DEFAULTS.map(r=>r.slice()));
+let params=load(LS.params,{fcr:1.7,intake:115,layrate:85});
+let recs=load(LS.recs,[]);
+let batches=load(LS.batches,[]);
+
+function save(){localStorage.setItem(LS.feed,JSON.stringify(feed));localStorage.setItem(LS.params,JSON.stringify(params));
+  const t=document.getElementById('savedTag');t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1600);}
+const saveRecs=()=>localStorage.setItem(LS.recs,JSON.stringify(recs));
+const saveBatches=()=>localStorage.setItem(LS.batches,JSON.stringify(batches));
+
+/* ---------- date helpers ---------- */
+const today=()=>new Date().toISOString().slice(0,10);
+const addDays=(iso,n)=>{const d=new Date(iso+'T00:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10);};
+const daysBetween=(a,b)=>Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/86400000);
+const fmtDate=iso=>new Date(iso+'T00:00:00').toLocaleDateString('en-PH',{month:'short',day:'numeric'});
+const fmtYear=iso=>new Date(iso+'T00:00:00').toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'});
+const uid=()=>'b'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+/* ============================================================
+   FEED CALCULATOR
+   ============================================================ */
+function feedTable(type){
+  const isG=type==='grower',kgi=isG?1:2,tg=isG?TARGETS.grower:TARGETS.layer;
+  const w=document.createElement('div');w.className='panel feedcard';
+  w.innerHTML=`<h2>${isG?'Grower / Broiler':'Layer'} feed <span class="chip ${isG?'grow':'lay'}">${isG?'18–20% CP':'16–18% CP · 3.5–4% Ca'}</span></h2>
+    <div class="sub">${isG?'High energy for fast weight gain':'High calcium for strong shells'} · per 100 kg batch</div>`;
+  const tb=document.createElement('table');tb.className='feed';
+  tb.innerHTML=`<thead><tr><th>Ingredient</th><th>kg/100</th><th>₱/kg</th><th>Cost</th><th>%</th></tr></thead>`;
+  const body=document.createElement('tbody');
+  feed.forEach((r,i)=>{const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${r[0]}</td>
+      <td class="cc"><input class="inp" type="number" step="0.05" min="0" data-i="${i}" data-f="kg" value="${r[kgi]}"></td>
+      <td class="cc"><input class="inp" type="number" step="0.5" min="0" data-i="${i}" data-f="price" value="${r[3]}"></td>
+      <td class="cr cost">—</td><td class="cpct pct">—</td>`;body.appendChild(tr);});
+  const tr=document.createElement('tr');tr.className='total';
+  tr.innerHTML=`<td>TOTAL / 100 kg</td><td class="cc totkg">—</td><td></td><td class="cr totcost">—</td><td class="cpct">100%</td>`;
+  body.appendChild(tr);tb.appendChild(body);w.appendChild(tb);
+  const nb=document.createElement('div');nb.className='nutbar';
+  nb.innerHTML=`
+    <div class="nb"><div class="l">Crude protein</div><div class="row"><span class="val cp">—</span><span class="tg">${tg.cpLo}–${tg.cpHi}%</span></div>
+      <div class="meter"><i class="cpm"></i></div><span class="st cps"></span></div>
+    <div class="nb"><div class="l">Calcium</div><div class="row"><span class="val ca">—</span><span class="tg">${tg.caLo}–${tg.caHi}%</span></div>
+      <div class="meter"><i class="cam"></i></div><span class="st cas"></span></div>`;
+  w.appendChild(nb);
+  const outs=document.createElement('div');outs.className='outs';
+  outs.innerHTML=isG?
+   `<div class="out"><div class="k">Per 100 kg</div><div class="v o_batch">—</div></div>
+    <div class="out"><div class="k">Per kg</div><div class="v o_kg">—</div></div>
+    <div class="out"><div class="k">Per 50kg sack</div><div class="v o_sack">—</div></div>
+    <div class="out hero"><div class="k">₱ / kg live wt</div><div class="v o_live">—</div></div>`:
+   `<div class="out"><div class="k">Per 100 kg</div><div class="v o_batch">—</div></div>
+    <div class="out"><div class="k">Per kg</div><div class="v o_kg">—</div></div>
+    <div class="out"><div class="k">Per 50kg sack</div><div class="v o_sack">—</div></div>
+    <div class="out hero"><div class="k">₱ / egg</div><div class="v o_egg">—</div></div>`;
+  w.appendChild(outs);
+  const pr=document.createElement('div');pr.className='params';
+  pr.innerHTML=isG?
+   `<div class="p"><label>FCR</label><input class="inp" type="number" step="0.05" min="0.5" id="p_fcr" value="${params.fcr}"></div>`:
+   `<div class="p"><label>Intake g/hen/day</label><input class="inp" type="number" step="1" min="1" id="p_intake" value="${params.intake}"></div>
+    <div class="p"><label>Lay rate %</label><input class="inp" type="number" step="1" min="1" max="100" id="p_lay" value="${params.layrate}"></div>`;
+  w.appendChild(pr);
+  return w;
+}
+function renderFeed(){
+  const g=document.getElementById('feedGrid');g.innerHTML='';
+  g.appendChild(feedTable('grower'));g.appendChild(feedTable('layer'));
+  g.querySelectorAll('input[data-i]').forEach(inp=>inp.addEventListener('input',()=>{
+    const i=+inp.dataset.i,f=inp.dataset.f,v=parseFloat(inp.value)||0;
+    const isG=inp.closest('.feedcard').querySelector('.chip').classList.contains('grow');
+    if(f==='price')feed[i][3]=v;else feed[i][isG?1:2]=v;computeAll();}));
+  const fcr=document.getElementById('p_fcr');if(fcr)fcr.addEventListener('input',e=>{params.fcr=parseFloat(e.target.value)||0;computeAll();});
+  const ik=document.getElementById('p_intake');if(ik)ik.addEventListener('input',e=>{params.intake=parseFloat(e.target.value)||0;computeAll();});
+  const ly=document.getElementById('p_lay');if(ly)ly.addEventListener('input',e=>{params.layrate=parseFloat(e.target.value)||0;computeAll();});
+  computeAll();
+}
+function computeOne(card,isG){
+  const kgi=isG?1:2;const rows=[...card.querySelectorAll('table.feed tbody tr:not(.total)')];
+  let totKg=0,totCost=0,cpS=0,caS=0;
+  feed.forEach(r=>{totKg+=+r[kgi];totCost+=r[kgi]*r[3];cpS+=r[kgi]*r[4];caS+=r[kgi]*r[5];});
+  rows.forEach((tr,i)=>{const c=feed[i][kgi]*feed[i][3];
+    tr.querySelector('.cost').textContent=peso(c);
+    tr.querySelector('.pct').textContent=totCost?((c/totCost*100).toFixed(1)+'%'):'0%';});
+  card.querySelector('.totkg').textContent=totKg.toFixed(2);
+  card.querySelector('.totcost').textContent=peso(totCost);
+  const cp=totKg?cpS/totKg:0,ca=totKg?caS/totKg:0,tg=isG?TARGETS.grower:TARGETS.layer;
+  card.querySelector('.cp').textContent=cp.toFixed(1)+'%';
+  card.querySelector('.ca').textContent=ca.toFixed(2)+'%';
+  meter(card.querySelector('.cpm'),cp,tg.cpLo,tg.cpHi);meter(card.querySelector('.cam'),ca,tg.caLo,tg.caHi);
+  setStatus(card.querySelector('.cps'),cp,tg.cpLo,tg.cpHi);setStatus(card.querySelector('.cas'),ca,tg.caLo,tg.caHi);
+  const perKg=totKg?totCost/totKg:0;
+  card.querySelector('.o_batch').textContent=peso(totCost);
+  card.querySelector('.o_kg').textContent=peso(perKg);
+  card.querySelector('.o_sack').textContent=peso(perKg*50);
+  if(isG)card.querySelector('.o_live').textContent=peso(perKg*(params.fcr||0));
+  else card.querySelector('.o_egg').textContent=peso(params.layrate>0?((params.intake/1000)*perKg)/(params.layrate/100):0);
+}
+function meter(el,val,lo,hi){const mx=hi*1.4;const pct=Math.max(0,Math.min(100,val/mx*100));
+  el.style.width=pct+'%';el.style.background=(val<lo||val>hi)?'var(--alert)':'var(--good)';el.style.boxShadow='0 0 8px '+((val<lo||val>hi)?'var(--alert)':'var(--good)');}
+function setStatus(el,val,lo,hi){let t,c;if(val<lo){t='⚠ Low';c='bad';}else if(val>hi){t='⚠ High';c='bad';}else{t='✓ On target';c='ok';}
+  el.textContent=t;el.classList.remove('ok','bad');el.classList.add(c);}
+function computeAll(){document.querySelectorAll('#feedGrid .feedcard').forEach(c=>computeOne(c,c.querySelector('.chip').classList.contains('grow')));}
+
+document.getElementById('saveBtn').addEventListener('click',save);
+document.getElementById('resetBtn').addEventListener('click',()=>{if(confirm('Reset formulas and parameters to defaults?')){
+  feed=DEFAULTS.map(r=>r.slice());params={fcr:1.7,intake:115,layrate:85};save();renderFeed();}});
+
+/* ============================================================
+   PLANNING (templates + maintenance)
+   ============================================================ */
+const OPS_TEMPLATES={
+ broiler:[
+  {off:0,cat:'brooding',task:'Place day-old chicks · brooder 33–35°C · water first, feed second'},
+  {off:0,cat:'feed',task:'Start Starter feed (22–23% CP)'},
+  {off:3,cat:'brooding',task:'Lower brooder to 32–33°C (week 1)'},
+  {off:7,cat:'vaccine',task:'Vaccinate: Newcastle (ND) + IB — eye drop / water'},
+  {off:10,cat:'brooding',task:'Lower brooder to 29–31°C (week 2)'},
+  {off:12,cat:'vaccine',task:'Vaccinate: Gumboro (IBD) — water'},
+  {off:17,cat:'brooding',task:'Lower brooder to 26–28°C (week 3)'},
+  {off:20,cat:'vaccine',task:'Vaccinate: Gumboro booster — water'},
+  {off:21,cat:'feed',task:'Switch to Grower/Finisher feed (18–20% CP)'},
+  {off:21,cat:'manage',task:'Wean off heat · thin to 8–10 birds/m²'},
+  {off:25,cat:'vaccine',task:'Vaccinate: ND booster (Lasota) — water / spray'},
+  {off:28,cat:'milestone',task:'Weigh sample vs target (week 4)'},
+  {off:35,cat:'milestone',task:'Weigh sample vs target (week 5)'},
+  {off:42,cat:'milestone',task:'Expected market weight (~6 wk) · confirm feed withdrawal'}],
+ layer:[
+  {off:0,cat:'brooding',task:'Place day-old chicks · brooder 33–35°C · water first'},
+  {off:0,cat:'feed',task:'Start chick/pullet feed (16–18% CP, low calcium)'},
+  {off:3,cat:'brooding',task:'Lower brooder to 32–33°C (week 1)'},
+  {off:7,cat:'vaccine',task:'Vaccinate: ND + IB — eye drop / water'},
+  {off:10,cat:'brooding',task:'Lower brooder to 29–31°C (week 2)'},
+  {off:12,cat:'vaccine',task:'Vaccinate: Gumboro (IBD) — water'},
+  {off:17,cat:'brooding',task:'Lower brooder to 26–28°C (week 3)'},
+  {off:20,cat:'vaccine',task:'Vaccinate: Gumboro booster — water'},
+  {off:25,cat:'vaccine',task:'Vaccinate: ND booster (Lasota) — water / spray'},
+  {off:49,cat:'vaccine',task:'Vaccinate: Fowl Pox + ND booster (wk 6–8) — wing-web'},
+  {off:112,cat:'manage',task:'Begin lighting build-up toward 14–16 h (never shorten)'},
+  {off:119,cat:'vaccine',task:'Vaccinate: ND + IB killed, pre-lay (~wk 17) — injection'},
+  {off:126,cat:'feed',task:'Switch to Layer ration (3.5–4% Ca) + free-choice oyster shell'},
+  {off:133,cat:'milestone',task:'Expected point-of-lay (~wk 19–20) · start egg records'},
+  {off:140,cat:'milestone',task:'Monitor lay-rate climb to peak (85–95%)'}]
+};
+const MAINT_DEFAULTS=[
+ {id:'md1',cat:'Daily',interval:1,task:'Clean & refill drinkers; check feed, water flow, fans, lights; remove mortality; log records',fixed:true},
+ {id:'md2',cat:'Weekly',interval:7,task:'Scrub drinkers & feeders; refresh footbaths; sample-weigh birds; inspect mesh/curtains; back up records',fixed:true},
+ {id:'md3',cat:'Monthly',interval:30,task:'Deep-clean water tank & flush lines; service fans/motors; check roof/gutters/drainage; inspect fence; calibrate',fixed:true},
+ {id:'md4',cat:'Quarterly',interval:90,task:'Repaint/repair structure; overhaul electrical & solar; service generator; review biosecurity & vaccination with vet',fixed:true}];
+let maint=load(LS.maint,MAINT_DEFAULTS.map(m=>({...m,lastDone:null})));
+const saveMaint=()=>localStorage.setItem(LS.maint,JSON.stringify(maint));
+const maintDue=m=>m.lastDone?addDays(m.lastDone,m.interval):today();
+const dueState=iso=>{const d=daysBetween(today(),iso);return d<0?'overdue':d===0?'today':'soon';};
+
+document.getElementById('b_start').valueAsDate=new Date();
+document.getElementById('addBatch').addEventListener('click',()=>{
+  const g=id=>document.getElementById(id),name=g('b_name').value.trim(),start=g('b_start').value;
+  if(!name){alert('Give the batch a name.');return;}if(!start){alert('Pick a placement date.');return;}
+  batches.push({id:uid(),name,type:g('b_type').value,start,birds:+g('b_birds').value||0,done:{}});
+  batches.sort((a,b)=>a.start<b.start?1:-1);saveBatches();renderPlanning();refreshCmd();
+  g('b_name').value='';g('b_birds').value='';});
+document.getElementById('addMaint').addEventListener('click',()=>{
+  const g=id=>document.getElementById(id),task=g('mt_task').value.trim(),interval=+g('mt_int').value||0;
+  if(!task){alert('Describe the task.');return;}if(interval<1){alert('Interval ≥ 1 day.');return;}
+  maint.push({id:uid(),cat:g('mt_cat').value,interval,task,lastDone:null,fixed:false});
+  saveMaint();renderMaint();refreshCmd();g('mt_task').value='';g('mt_int').value='';});
+
+function collectAgenda(horizonDays){
+  const horizon=addDays(today(),horizonDays);const items=[];
+  batches.forEach(b=>OPS_TEMPLATES[b.type].forEach((t,i)=>{
+    if(b.done[i])return;const date=addDays(b.start,t.off);
+    if(date<=horizon)items.push({date,src:b.name,txt:t.task,cat:t.cat});}));
+  maint.forEach(m=>{const date=maintDue(m);if(date<=horizon)items.push({date,src:'Maint · '+m.cat,txt:m.task,cat:m.cat.toLowerCase()});});
+  items.sort((a,b)=>a.date<b.date?-1:1);return items;
+}
+function renderAgenda(){
+  const box=document.getElementById('agenda');const items=collectAgenda(7);
+  if(!items.length){box.innerHTML='<div class="empty">Nothing due in the next 7 days.</div>';return;}
+  box.innerHTML='';items.forEach(it=>{const st=dueState(it.date);
+    const flag=st==='overdue'?`${-daysBetween(today(),it.date)}d late`:st==='today'?'Today':`in ${daysBetween(today(),it.date)}d`;
+    const el=document.createElement('div');el.className='agenda-item '+(st!=='soon'?st:'');
+    const dt=new Date(it.date+'T00:00:00');
+    el.innerHTML=`<div class="dchip"><span class="d">${dt.getDate()}</span>${dt.toLocaleDateString('en-PH',{month:'short'})}</div>
+      <div class="meta"><div class="s">${it.src}</div><div class="x">${it.txt}</div></div>
+      <span class="cat ${it.cat}">${it.cat}</span><span class="flag ${st}">${flag}</span>`;box.appendChild(el);});
+}
+function renderBatches(){
+  const box=document.getElementById('batchList');
+  if(!batches.length){box.innerHTML='<div class="empty">No batch plans yet — create one above.</div>';return;}
+  box.innerHTML='';
+  batches.forEach(b=>{const tpl=OPS_TEMPLATES[b.type];
+    const dc=tpl.filter((_,i)=>b.done[i]).length,pct=Math.round(dc/tpl.length*100),age=daysBetween(b.start,today());
+    const ageTxt=age<0?`starts in ${-age}d`:`day ${age} · wk ${Math.floor(age/7)}`;
+    const card=document.createElement('div');card.className='batch';
+    card.innerHTML=`<div class="batch-h"><h3>${b.name}</h3><span class="chip ${b.type==='broiler'?'grow':'lay'}">${b.type}</span>
+      <span class="age">${b.birds?b.birds+' birds · ':''}${ageTxt} · placed ${fmtYear(b.start)}</span>
+      <span class="prog"><span class="pbar"><i style="width:${pct}%"></i></span>${dc}/${tpl.length}
+        <button class="delb" data-del="${b.id}">×</button></span></div><div class="tline"></div>`;
+    const list=card.querySelector('.tline');
+    tpl.forEach((t,i)=>{const date=addDays(b.start,t.off),done=!!b.done[i],overdue=!done&&daysBetween(today(),date)<0;
+      const row=document.createElement('div');row.className='task'+(done?' done':'')+(overdue?' overdue':'');
+      row.innerHTML=`<input type="checkbox" ${done?'checked':''} data-b="${b.id}" data-t="${i}">
+        <div class="td">${fmtDate(date)}<br>day ${t.off}</div>
+        <div class="tm"><div class="tx">${t.task}</div><div class="tb"><span class="cat ${t.cat}">${t.cat}</span></div></div>`;
+      list.appendChild(row);});
+    box.appendChild(card);});
+  box.querySelectorAll('input[type=checkbox]').forEach(cb=>cb.addEventListener('change',()=>{
+    const b=batches.find(x=>x.id===cb.dataset.b);if(!b)return;
+    if(cb.checked)b.done[cb.dataset.t]=true;else delete b.done[cb.dataset.t];
+    saveBatches();renderBatches();renderAgenda();refreshCmd();}));
+  box.querySelectorAll('[data-del]').forEach(btn=>btn.addEventListener('click',()=>{
+    if(confirm('Delete this batch plan?')){batches=batches.filter(x=>x.id!==btn.dataset.del);saveBatches();renderPlanning();refreshCmd();}}));
+}
+function renderMaint(){
+  const box=document.getElementById('maintList');box.innerHTML='';
+  maint.slice().sort((a,b)=>a.interval-b.interval).forEach(m=>{const due=maintDue(m),st=dueState(due);
+    const flag=st==='overdue'?`${-daysBetween(today(),due)}d overdue`:st==='today'?'Due today':`in ${daysBetween(today(),due)}d`;
+    const row=document.createElement('div');row.className='mrow';
+    row.innerHTML=`<span class="cat ${m.cat.toLowerCase()}">${m.cat}</span><div class="mx">${m.task}</div>
+      <div class="md"><span class="l">Next due</span>${fmtDate(due)} · <span class="flag ${st}" style="padding:1px 7px">${flag}</span></div>
+      <button class="btn sm" data-done="${m.id}">Done</button>
+      ${m.fixed?'':`<button class="btn ghost sm" data-mdel="${m.id}">×</button>`}`;box.appendChild(row);});
+  box.querySelectorAll('[data-done]').forEach(b=>b.addEventListener('click',()=>{
+    const m=maint.find(x=>x.id===b.dataset.done);if(m){m.lastDone=today();saveMaint();renderMaint();renderAgenda();refreshCmd();}}));
+  box.querySelectorAll('[data-mdel]').forEach(b=>b.addEventListener('click',()=>{
+    maint=maint.filter(x=>x.id!==b.dataset.mdel);saveMaint();renderMaint();renderAgenda();refreshCmd();}));
+}
+function renderPlanning(){renderAgenda();renderBatches();renderMaint();}
+
+/* ============================================================
+   RECORDS
+   ============================================================ */
+document.getElementById('r_date').valueAsDate=new Date();
+document.getElementById('addRec').addEventListener('click',()=>{
+  const g=id=>document.getElementById(id);
+  const rec={date:g('r_date').value||today(),hens:+g('r_hens').value||0,eggs:+g('r_eggs').value||0,
+    crack:+g('r_crack').value||0,feed:+g('r_feed').value||0,dead:+g('r_dead').value||0};
+  if(!rec.eggs&&!rec.feed&&!rec.dead){alert('Enter at least eggs, feed, or mortality.');return;}
+  recs.push(rec);recs.sort((a,b)=>a.date<b.date?1:-1);saveRecs();renderRecs();refreshCmd();
+  ['r_hens','r_eggs','r_crack','r_feed','r_dead'].forEach(x=>g(x).value='');});
+document.getElementById('clearRec').addEventListener('click',()=>{if(recs.length&&confirm('Delete all records?')){recs=[];saveRecs();renderRecs();refreshCmd();}});
+document.getElementById('exportRec').addEventListener('click',()=>{if(!recs.length){alert('No records.');return;}
+  const head='Date,Hens,Eggs,Cracked,Feed_kg,Mortality,LayRate%\n';
+  const rows=recs.map(r=>[r.date,r.hens,r.eggs,r.crack,r.feed,r.dead,r.hens?(r.eggs/r.hens*100).toFixed(1):''].join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([head+rows],{type:'text/csv'}));
+  a.download='cyrabell_chickenfarm_records.csv';a.click();});
+function recStats(){
+  const totEggs=recs.reduce((s,r)=>s+r.eggs,0),totFeed=recs.reduce((s,r)=>s+r.feed,0),totDead=recs.reduce((s,r)=>s+r.dead,0);
+  const lr=recs.filter(r=>r.hens>0);const avg=lr.length?lr.reduce((s,r)=>s+r.eggs/r.hens*100,0)/lr.length:0;
+  return{totEggs,totFeed,totDead,avg,fpe:totEggs?totFeed/totEggs:0};}
+function kpiCard(k,v,unit,ico,delta){return `<div class="inst"><div class="k">${ico} ${k}</div>
+  <div class="v" data-count="${v}">0${unit?'<small> '+unit+'</small>':''}</div>${delta?`<div class="d">${delta}</div>`:''}</div>`;}
+function renderRecs(){
+  const s=recStats();
+  document.getElementById('recKpis').innerHTML=
+    kpiCard('Total eggs',s.totEggs,'',svg('egg'))+
+    kpiCard('Avg lay rate',s.avg.toFixed(1),'%',svg('pct'))+
+    kpiCard('Feed used',s.totFeed.toFixed(1),'kg',svg('feed'))+
+    kpiCard('Feed / egg',s.fpe.toFixed(3),'kg',svg('scale'))+
+    kpiCard('Mortality',s.totDead,'',svg('alert'));
+  animateCounts(document.getElementById('recKpis'));
+  const table=document.getElementById('recTable');
+  document.getElementById('recCount').textContent=recs.length?recs.length+' entr'+(recs.length>1?'ies':'y'):'';
+  if(!recs.length){table.innerHTML='<tr><td><div class="empty">No entries yet — add today\'s numbers above.</div></td></tr>';drawScope('chart',recs);return;}
+  let h='<thead><tr><th>Date</th><th>Hens</th><th>Eggs</th><th>Cracked</th><th>Lay%</th><th>Feed</th><th>Dead</th><th></th></tr></thead><tbody>';
+  recs.forEach((r,i)=>{const lr=r.hens?(r.eggs/r.hens*100).toFixed(1)+'%':'—';
+    h+=`<tr><td>${r.date}</td><td>${r.hens||'—'}</td><td>${r.eggs||'—'}</td><td>${r.crack||'—'}</td><td>${lr}</td><td>${r.feed||'—'}</td><td>${r.dead||'—'}</td><td><button class="del" data-i="${i}">×</button></td></tr>`;});
+  h+='</tbody>';table.innerHTML=h;
+  table.querySelectorAll('.del').forEach(b=>b.addEventListener('click',()=>{recs.splice(+b.dataset.i,1);saveRecs();renderRecs();refreshCmd();}));
+  drawScope('chart',recs);
+}
+
+/* ============================================================
+   CHARTS (canvas)
+   ============================================================ */
+function drawScope(id,data){
+  const cv=document.getElementById(id);if(!cv)return;
+  const dpr=window.devicePixelRatio||1,w=cv.clientWidth||600,h=cv.getAttribute('height')*1;
+  cv.width=w*dpr;cv.height=h*dpr;const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+  const pts=data.filter(r=>r.hens>0).map(r=>r.eggs/r.hens*100).reverse().slice(-30);
+  const pad={l:36,r:14,t:14,b:20},pw=w-pad.l-pad.r,ph=h-pad.t-pad.b;
+  ctx.font='10px "JetBrains Mono",monospace';
+  [0,25,50,75,100].forEach(g=>{const y=pad.t+ph-(g/100)*ph;
+    ctx.strokeStyle='rgba(255,255,255,.06)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(w-pad.r,y);ctx.stroke();
+    ctx.fillStyle='#4E6379';ctx.fillText(g+'%',6,y+3);});
+  if(pts.length<1){ctx.fillStyle='#4E6379';ctx.font='12px Inter';ctx.textAlign='center';
+    ctx.fillText('Log layer entries (with hen count) to see the trend',w/2,h/2);ctx.textAlign='left';return;}
+  const sx=pts.length>1?pw/(pts.length-1):0,x=i=>pad.l+(pts.length>1?i*sx:pw/2),y=v=>pad.t+ph-(Math.min(v,100)/100)*ph;
+  const grad=ctx.createLinearGradient(0,pad.t,0,pad.t+ph);grad.addColorStop(0,'rgba(0,194,209,.34)');grad.addColorStop(1,'rgba(0,194,209,0)');
+  ctx.beginPath();ctx.moveTo(x(0),y(pts[0]));pts.forEach((v,i)=>ctx.lineTo(x(i),y(v)));
+  ctx.lineTo(x(pts.length-1),pad.t+ph);ctx.lineTo(x(0),pad.t+ph);ctx.closePath();ctx.fillStyle=grad;ctx.fill();
+  ctx.beginPath();ctx.moveTo(x(0),y(pts[0]));pts.forEach((v,i)=>ctx.lineTo(x(i),y(v)));
+  ctx.strokeStyle='#00C2D1';ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.shadowColor='rgba(0,194,209,.6)';ctx.shadowBlur=8;ctx.stroke();ctx.shadowBlur=0;
+  ctx.fillStyle='#06111F';pts.forEach((v,i)=>{ctx.beginPath();ctx.arc(x(i),y(v),3,0,7);ctx.fill();
+    ctx.strokeStyle='#00C2D1';ctx.lineWidth=1.5;ctx.stroke();});
+}
+
+/* ============================================================
+   DASHBOARD (Command)
+   ============================================================ */
+function svg(n){const p={
+  flock:'<path d="M4 20V10M9 20V4M14 20v-7M19 20V8"/>',birds:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8"/>',
+  pct:'<path d="M19 5L5 19M6.5 6.5h.01M17.5 17.5h.01"/>',feed:'<path d="M4 20V10M9 20V4M14 20v-7M19 20V8"/>',
+  scale:'<path d="M12 3v18M4 7h16M7 7l-3 6a3 3 0 006 0zM17 7l-3 6a3 3 0 006 0z"/>',
+  egg:'<path d="M12 3c4 0 7 5 7 9a7 7 0 01-14 0c0-4 3-9 7-9z"/>',alert:'<path d="M12 9v4M12 17h.01M10.3 3.9l-8 14A2 2 0 004 21h16a2 2 0 001.7-3l-8-14a2 2 0 00-3.4 0z"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',task:'<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>',
+  scan:'<path d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2"/><path d="M6 12h12"/>'};
+  return `<svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.7;vertical-align:-2px">${p[n]||''}</svg>`;}
+
+function layerCostPerEgg(){
+  let totKg=0,totCost=0;feed.forEach(r=>{totKg+=+r[2];totCost+=r[2]*r[3];});
+  const perKg=totKg?totCost/totKg:0;return params.layrate>0?((params.intake/1000)*perKg)/(params.layrate/100):0;
+}
+function gauge(value,label,unit){
+  const v=Math.max(0,Math.min(100,value)),r=42,c=2*Math.PI*r,off=c*(1-v/100);
+  const col=v>=75?'#22C55E':v>=45?'#F5A623':'#EF4444';
+  const hx=(cx,cy,s)=>{let p='';for(let i=0;i<6;i++){const a=Math.PI/180*(60*i-90);const x=cx+s*Math.cos(a),y=cy+s*Math.sin(a);p+=(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1);}return p+'Z';};
+  return `<div class="gauge"><svg viewBox="0 0 118 126">
+    <path class="hexframe" d="${hx(59,59,56)}"/>
+    <circle class="track" cx="59" cy="59" r="${r}"/>
+    <circle class="prog" cx="59" cy="59" r="${r}" stroke="${col}" style="color:${col}"
+      stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${c.toFixed(1)}" data-off="${off.toFixed(1)}"
+      transform="rotate(-90 59 59)"/>
+    <text class="gv" x="59" y="57" text-anchor="middle">${Math.round(value)}</text>
+    <text class="gu" x="59" y="72" text-anchor="middle">${unit}</text>
+  </svg><div class="lab">${label}</div></div>`;
+}
+function refreshCmd(){
+  // KPIs
+  const totBirds=batches.reduce((s,b)=>s+(b.birds||0),0);
+  const s=recStats();
+  const dueToday=collectAgenda(0).length, overdue=collectAgenda(7).filter(i=>dueState(i.date)==='overdue').length;
+  const cpe=layerCostPerEgg();
+  document.getElementById('kpirow').innerHTML=
+    kpiCard('Active flocks',batches.length,'',svg('flock'))+
+    kpiCard('Total birds',totBirds,'',svg('birds'))+
+    kpiCard('Tagged units',Object.keys(units).length,'',svg('scan'))+
+    kpiCard('Avg lay rate',s.avg.toFixed(1),'%',svg('pct'))+
+    kpiCard('Feed cost / egg',cpe.toFixed(2),'₱',svg('egg'))+
+    kpiCard('Due today',dueToday,'',svg('task'),overdue?`<b style="color:var(--alert)">${overdue}</b> overdue`:'on schedule');
+  animateCounts(document.getElementById('kpirow'));
+  // gauges
+  const layTarget=Math.min(100,s.avg/90*100); // 90% = full
+  const tplTotal=batches.reduce((a,b)=>a+OPS_TEMPLATES[b.type].length,0);
+  const tplDone=batches.reduce((a,b)=>a+Object.keys(b.done).length,0);
+  const passedTasks=batches.reduce((a,b)=>a+OPS_TEMPLATES[b.type].filter((t,i)=>daysBetween(b.start,today())>=t.off).length,0);
+  const adherence=passedTasks?Math.round(tplDone/passedTasks*100):100;
+  const maintOver=maint.filter(m=>dueState(maintDue(m))==='overdue').length;
+  const maintHealth=maint.length?Math.round((1-Math.min(1,maintOver/maint.length))*100):100;
+  const feedEff=(()=>{ // layer protein on target => 100
+    let totKg=0,cpS=0;feed.forEach(r=>{totKg+=+r[2];cpS+=r[2]*r[4];});const cp=totKg?cpS/totKg:0;
+    const t=TARGETS.layer;return cp>=t.cpLo&&cp<=t.cpHi?100:Math.max(0,100-Math.abs(cp-(t.cpLo+t.cpHi)/2)*18);})();
+  document.getElementById('gauges').innerHTML=
+    gauge(Math.round(layTarget),'Lay vs target','%')+
+    gauge(adherence,'Schedule','%')+
+    gauge(maintHealth,'Maintenance','%')+
+    gauge(Math.round(feedEff),'Feed spec','%');
+  requestAnimationFrame(()=>document.querySelectorAll('#gauges .prog').forEach(p=>{p.style.strokeDashoffset=p.dataset.off;}));
+  // feed
+  const box=document.getElementById('cmdFeed');const items=collectAgenda(7).slice(0,7);
+  if(!items.length){box.innerHTML='<div class="empty">Nothing due this week. Create a batch in Planning.</div>';}
+  else{box.innerHTML='';items.forEach(it=>{const st=dueState(it.date);
+    const flag=st==='overdue'?`${-daysBetween(today(),it.date)}d late`:st==='today'?'today':`+${daysBetween(today(),it.date)}d`;
+    const el=document.createElement('div');el.className='feed-item';
+    el.innerHTML=`<span class="fdot ${st}"></span><div class="ft"><div class="s">${it.src}</div><div class="x">${it.txt}</div></div><div class="fd ${st}">${flag}</div>`;
+    box.appendChild(el);});}
+  drawScope('scope',recs);
+}
+function animateCounts(scope){
+  scope.querySelectorAll('[data-count]').forEach(el=>{
+    const target=parseFloat(el.dataset.count)||0;const dec=(el.dataset.count.indexOf('.')>=0)?(el.dataset.count.split('.')[1].length):0;
+    const small=el.querySelector('small');const suffix=small?small.outerHTML:'';
+    const dur=650,t0=performance.now();
+    function step(t){const k=Math.min(1,(t-t0)/dur);const e=1-Math.pow(1-k,3);const val=(target*e);
+      el.innerHTML=val.toLocaleString('en-PH',{minimumFractionDigits:dec,maximumFractionDigits:dec})+suffix;
+      if(k<1)requestAnimationFrame(step);else el.innerHTML=target.toLocaleString('en-PH',{minimumFractionDigits:dec,maximumFractionDigits:dec})+suffix;}
+    requestAnimationFrame(step);});
+}
+
+/* ============================================================
+   MANUAL  (data + render)
+   ============================================================ */
+const MANUAL=[
+ {part:"Part 1 — Installation & Setup", secs:[
+   {id:"m11",t:"1.1 Site Selection",h:[
+     ["p","The site sets disease pressure, comfort, and cost for the life of the farm. Choose it deliberately."],
+     ["ul",["Elevated, well-draining ground — avoid flood-prone lowland; standing water breeds disease.",
+       "At least 500 m (ideally 1 km) from other poultry, live-bird markets, and dressing plants.",
+       "Run the house length east–west so long walls face north/south and dodge the hottest sun.",
+       "Position so natural breeze moves along the house length.",
+       "All-weather road for feed and product, plus reliable water and power.",
+       "Courteous distance from homes; comply with barangay and LGU zoning."]],
+     ["note","warn","Regulatory:","Register with your City/Municipal Agriculture Office and secure barangay & business permits. For commercial eggs, confirm current DA/BAI guidelines before stocking."]
+   ]},
+   {id:"m12",t:"1.2 Farm Layout & Zoning",h:[
+     ["p","Lay the farm out as three zones with one-way flow from clean to dirty — people, feed, and equipment move that direction only."],
+     ["table",["Zone","Contains","Access rule"],[
+       ["Clean (front)","Office, shower/change, feed store, egg room","Entry after footbath + change"],
+       ["Production (mid)","Brooder, grower, layer houses","Farm clothing + boots; footbaths"],
+       ["Dirty (rear)","Manure store, mortality pit, wash bay","Exit only; never re-enter clean"]]],
+     ["ul",["Separate broiler and layer houses; never brood chicks in the layers' airspace.",
+       "Space houses 10–15 m apart for airflow and to break transmission.",
+       "Perimeter fence, single gate, vehicle wheel-dip.",
+       "Manure store and mortality composter downwind and downhill of houses and water."]]
+   ]},
+   {id:"m13",t:"1.3 Housing & Density",h:[
+     ["p","Open-sided naturally ventilated housing suits the climate and keeps cost low. Priorities: shade, airflow, dryness, wild-bird exclusion."],
+     ["table",["Bird type","Floor density","500-bird example"],[
+       ["Chicks 0–2 wk","40–50 / m² then reduce","~11 m² under guard"],
+       ["Broiler / grower","8–10 / m²","~55 m² floor"],
+       ["Layer (deep litter)","5–6 / m²","~90 m² floor"],
+       ["Layer (cage)","450–550 cm² / bird","Confirm welfare std"]]],
+     ["h3","Construction"],
+     ["ul",["Roof: high-pitch GI with ridge vent + 1 m overhang.",
+       "Eaves 2.5–3 m so hot air rises above the birds.",
+       "Half-height wall base, then mesh to the roofline; roll-down curtains for storms.",
+       "Concrete floor — cleanable, disinfectable, rodent-proof; slope for wash-down.",
+       "5–8 cm dry rice hull / shavings litter, kept dry and friable.",
+       "Mesh all openings (≤2 cm) against wild birds, rats, snakes, cats."]]
+   ]},
+   {id:"m14",t:"1.4 Ventilation & Cooling",h:[
+     ["p","Heat is the number-one enemy. Above ~30 °C birds pant, eat less, and — for layers — lay fewer, thinner-shelled eggs."],
+     ["ul",["Natural cross-ventilation: open sides + open ridge create a chimney effect.",
+       "Circulation fans over birds for hot, still afternoons — the cheapest cooling.",
+       "Foggers/misters on a thermostat for layers in very hot sites — never wet the litter.",
+       "Shade the west side with trees or cloth."]],
+     ["note","warn","Heat-stress rule:","Feed the main ration in the cool morning and late afternoon, keep cool water flowing, and never crowd beyond the density table."]
+   ]},
+   {id:"m15",t:"1.5 Lighting",h:[
+     ["ul",["Broilers: near-continuous light early, then a short daily dark period for rest and leg health.",
+       "Layers: build to and hold 14–16 h total light; use a timer for pre-dawn / post-dusk light.",
+       "Bright enough to find feed and water; too bright causes pecking."]],
+     ["note","warn","Layer lighting rule:","Never cut day-length for a laying flock — it triggers a moult and lay collapses. Only hold or gently increase."]
+   ]},
+   {id:"m16",t:"1.6 Water System",h:[
+     ["p","Water is the most important nutrient — birds drink about twice the weight of feed they eat, far more in heat."],
+     ["ul",["Potable source; test shallow wells; elevated tank for gravity feed and outage buffer.",
+       "Nipple lines (1 per 10–12 birds) are hygienic; bell drinkers cheaper but need daily cleaning.",
+       "Keep drinker height at the bird's back to cut spillage and wet litter.",
+       "A medicator tank delivers vaccines, vitamins, and treatments through the water.",
+       "Flush and sanitise lines between batches — biofilm harbours bacteria."]]
+   ]},
+   {id:"m17",t:"1.7 Feeding Equipment",h:[
+     ["ul",["Hanging tube feeders for growers/layers; chick trays for the first days only.",
+       "Enough feeder length that all birds eat without severe competition.",
+       "Raise feeder lip to back-height as birds grow — cuts one of the biggest hidden costs.",
+       "Layers: a separate free-choice oyster-shell feeder for self-regulated calcium.",
+       "Store feed on pallets, dry and rodent-proof; FEFO; local bran mixes go rancid — mix small, use in 2–3 weeks."]]
+   ]},
+   {id:"m18",t:"1.8 Nesting (Layers)",h:[
+     ["ul",["One nest per 4–5 hens, in the darker, quieter part of the house.",
+       "Keep nest bedding clean — dirty nests mean dirty, cracked eggs.",
+       "Slightly raised nests with a landing perch; darkened interiors.",
+       "Provide roosting perches for deep-litter layers."]]
+   ]},
+   {id:"m19",t:"1.9 Biosecurity Infrastructure",h:[
+     ["p","Build biosecurity into concrete and fences, not just intentions."],
+     ["ul",["Perimeter fence + single gate with wheel-dip or spray arch.",
+       "Fresh footbaths at every house entrance; refresh daily and after rain.",
+       "Shower-and-change with farm-only clothing and boots.",
+       "Visitor log; hard no-casual-visitors rule.",
+       "Dedicated mortality composter and manure store in the dirty zone.",
+       "Sealed feed store, intact mesh, bait stations for rodents."]]
+   ]},
+   {id:"m110",t:"1.10 Utilities & Power",h:[
+     ["ul",["LED lighting, fans, and foggers need reliable supply; a solar array with battery backup suits remote sites and protects the flock during outages.",
+       "Even a small generator/battery bank prevents fan or water failure killing a crowded house in hours.",
+       "Size the water pump and tank for peak hot-season demand plus a day's reserve."]],
+     ["note","ok","Cyrabell integration:","Temperature, humidity, water-flow, and lighting can be logged and alerted through the Cyrabell platform so problems surface before they become losses."]
+   ]}
+ ]},
+ {part:"Part 2 — Operations", secs:[
+   {id:"m21",t:"2.1 Stocking & Selection",h:[
+     ["ul",["Source day-old chicks from a reputable hatchery with documented health status — chick quality caps the whole batch.",
+       "Broilers: fast-growing meat strains. Layers: proven laying strains or good local hybrids.",
+       "Good chicks: alert, dry fluffy down, healed navel, clean vent, uniform size. Reject weak or wet chicks.",
+       "All-in / all-out: one age per house; clean and rest before the next batch."]]
+   ]},
+   {id:"m22",t:"2.2 Brooding (0–3 wk)",h:[
+     ["p","Brooding sets up the whole batch. Chicks can't regulate temperature for two weeks and depend on the brooder."],
+     ["ol",["Clean and disinfect; lay 5–8 cm dry litter.",
+       "Set a brooder guard ring around heat, feed, and water.",
+       "Pre-heat 24 h before arrival so litter is warm.",
+       "Set chick trays and shallow drinkers within easy reach."]],
+     ["h3","Temperature schedule"],
+     ["table",["Age","Brooder temp","Behaviour check"],[
+       ["Day 1–3","33–35 °C","Spread evenly = correct"],
+       ["Week 1","32–33 °C","Huddled = too cold"],
+       ["Week 2","29–31 °C","At edges panting = too hot"],
+       ["Week 3","26–28 °C","Away from heat, quiet = comfy"],
+       ["Week 4+","Ambient","Watch cool nights"]]],
+     ["note","ok","Read the chicks:","Evenly spread = comfortable. Huddled under the lamp = cold. Pressed to walls = hot. All to one side = draught."],
+     ["ul",["Water first, feed second; dip a few beaks to teach them.",
+       "Almost-continuous light in the first days.",
+       "Expand the guard every few days; remove around week 2."]]
+   ]},
+   {id:"m23",t:"2.3 Grower Management",h:[
+     ["ul",["Move from starter to grower/finisher feed on schedule; keep feed and water continuous.",
+       "Thin to 8–10 birds/m² as they grow.",
+       "Weigh a sample weekly against target.",
+       "Keep litter dry and stirred — cake and ammonia slow growth.",
+       "Target market weight ~5–6 weeks; observe any medicated-feed withdrawal."]]
+   ]},
+   {id:"m24",t:"2.4 Layer Management",h:[
+     ["p","Pullets are reared like growers on controlled feed and light so they lay at the right weight and age (~18–20 wk)."],
+     ["ul",["Grower/pullet feed (low calcium) until near lay; switch to layer ration as first eggs appear.",
+       "Body weight at point-of-lay matters more than age — weigh against the strain target.",
+       "Build light to 14–16 h and hold; never shorten.",
+       "From first egg: layer ration + free-choice oyster shell; shell quality reads calcium adequacy.",
+       "Hold a high lay rate for months, then cull persistent non-layers."]]
+   ]},
+   {id:"m25",t:"2.5 Feeding Program",h:[
+     ["p","Feed is 65–75% of production cost. Use the Feed Calculator to price every batch and keep protein and calcium on target when substituting local ingredients."],
+     ["table",["Line","Phase","Age","Protein"],[
+       ["Broiler","Starter","0–3 wk","22–23%"],
+       ["Broiler","Grower/Finisher","3 wk–market","18–20%"],
+       ["Layer","Pullet","0–18 wk","16–18% low Ca"],
+       ["Layer","Layer ration","18 wk on","16–18% 3.5–4% Ca"]]],
+     ["ul",["Feed the bulk in cool morning and late afternoon.",
+       "Change feeds gradually over 3–4 days.",
+       "Cap ipil-ipil 3–5% (mimosine), copra ~10% (fibre/lysine), fish meal <5% (taste/rancidity); fresh rice bran only.",
+       "Grind corn medium, not to dust."]],
+     ["note","ok","Fix at the feed bin:","Thin shells → raise calcium (layers). Stalled growth or small eggs → check protein/methionine and energy. Feed refusal → check for rancid bran/fish meal and water."]
+   ]},
+   {id:"m26",t:"2.6 Water Management",h:[
+     ["ul",["Water 24/7; check every line twice daily — a blocked line is invisible disaster.",
+       "Keep water cool and clean; scrub bell drinkers daily; flush nipple lines.",
+       "Deliver vaccines/vitamins/medication via the water line.",
+       "In heat, drinking doubles — ensure flow and tank capacity keep up."]]
+   ]},
+   {id:"m27",t:"2.7 Egg Handling",h:[
+     ["ol",["Collect 2–3× a day (more in heat) to cut breakage and soiling.",
+       "Handle gently, pointed end down; don't wash unless necessary (removes the cuticle).",
+       "Grade by size; candle out cracks and blood spots.",
+       "Store cool and shaded (~13–18 °C), pointed end down; sell oldest first.",
+       "Record daily eggs, breakages, and lay rate."]],
+     ["note","warn","Dirty/cracked eggs are lost money:","Most come from too-few or dirty nests and infrequent collection. Fix nesting and collection first."]
+   ]},
+   {id:"m28",t:"2.8 Daily Routine",h:[
+     ["table",["Time","Task"],[
+       ["Early AM","Walk every house: mortality, behaviour, temp, water. Feed. Collect first eggs."],
+       ["Mid-AM","Top up feed/water; stir litter; collect eggs; record intake and sick birds."],
+       ["Afternoon","2nd/3rd egg collection; check cooling; refill for the cool feeding window."],
+       ["Evening","Final walk, water check, secure curtains/predators, confirm light timer, log the day."]]],
+     ["ul",["The morning walk is the most valuable task — problems announce themselves as changed behaviour, sound, droppings, or mortality first."]]
+   ]},
+   {id:"m29",t:"2.9 Records",h:[
+     ["p","Records turn a farm from guesswork into a managed business. Keep them daily."],
+     ["ul",["Broilers: feed used, mortality, weekly weights, meds/vaccine, batch cost & sale.",
+       "Layers: daily eggs & grade, feed, mortality, lay-rate %, feed cost per egg, meds.",
+       "Compute FCR (broilers) and feed cost per egg/kg (calculator) each batch vs benchmarks."]],
+     ["note","ok","Records tab:","Log feed, eggs, and mortality here — lay-rate trend and totals compute automatically and stay on this device."]
+   ]}
+ ]},
+ {part:"Part 3 — Health & Biosecurity", secs:[
+   {id:"m31",t:"3.1 Biosecurity Discipline",h:[
+     ["p","Prevention is far cheaper than treatment — a set of daily habits, without exception."],
+     ["ul",["Work clean-to-dirty and young-to-old — attend chicks and layers before sick birds, never the reverse.",
+       "Farm clothing and disinfected boots for everyone; footbath at every house.",
+       "Locked gate, visitor log, no casual visitors; vehicles wheel-dipped or kept outside.",
+       "Exclude wild birds and rodents: intact mesh, sealed feed, cleaned spillage, bait stations.",
+       "Isolate sick birds in a hospital pen; handle them last; disinfect after.",
+       "Quarantine new stock before introduction."]]
+   ]},
+   {id:"m32",t:"3.2 Vaccination Schedule",h:[
+     ["p","Vaccination is the backbone of prevention. This is a typical Philippine baseline — confirm the exact schedule with your vet and hatchery."],
+     ["table",["Age","Vaccine","Route"],[
+       ["Day 1","Marek's (layers); often ND+IB","Injection / spray"],
+       ["Day 7","ND + IB","Eye drop / water"],
+       ["Day 10–14","Gumboro (IBD)","Water"],
+       ["Day 18–21","Gumboro booster","Water"],
+       ["Day 21–28","ND booster (Lasota)","Water / spray"],
+       ["Wk 6–8","Fowl Pox; ND booster","Wing-web"],
+       ["Pre-lay 16–18 wk","ND + IB killed (layers)","Injection"]]],
+     ["ul",["Give live vaccines in cool hours; use clean non-chlorinated water with a stabiliser.",
+       "Keep the cold chain intact — a broken chain means no protection.",
+       "Record every vaccination: date, product, batch, route, birds treated."]]
+   ]},
+   {id:"m33",t:"3.3 Disease Warning Signs",h:[
+     ["table",["Sign","Possible cause","First action"],[
+       ["Sudden death, green droppings, twisted necks","Newcastle Disease","Isolate; call vet; tighten biosecurity"],
+       ["Gasping, coughing, rales","IB / respiratory","Improve ventilation; vet diagnosis"],
+       ["Bloody droppings, huddling chicks","Coccidiosis","Anticoccidial in water; dry litter"],
+       ["Swollen face, drop in lay","ND / IB / cholera","Isolate; vet; review vaccination"],
+       ["Slow growth, potbelly, pale","Worms / poor nutrition","Deworm; check feed & sanitation"],
+       ["Thin/soft shells, drop in lay","Calcium/nutrition or disease","Raise Ca; rule out IB with vet"]]],
+     ["note","warn","Notifiable diseases:","Signs of Avian Influenza or virulent Newcastle (sudden mass death, severe respiratory/nervous signs) must be reported to the Bureau of Animal Industry / local vet office immediately. Do not move birds off the farm."]
+   ]},
+   {id:"m34",t:"3.4 Medication",h:[
+     ["ul",["Treat on diagnosis, not guesswork — get a vet diagnosis where possible.",
+       "Follow label dose and duration exactly; under-dosing breeds resistance.",
+       "Observe withdrawal periods strictly before selling meat or eggs.",
+       "Keep a stocked cabinet: electrolytes/vitamins, anticoccidial, dewormer, vet-directed antibiotics, disinfectant.",
+       "Support recovery with electrolytes and vitamins during any stress or disease."]]
+   ]},
+   {id:"m35",t:"3.5 Mortality",h:[
+     ["ul",["Remove dead birds at every walk — carcasses spread disease and attract pests.",
+       "Dispose by composting or a burial pit in the dirty zone, away from water and houses.",
+       "Record daily mortality by house; investigate any spike immediately — a rising curve is the earliest hard outbreak signal."]]
+   ]}
+ ]},
+ {part:"Part 4 — Maintenance", secs:[
+   {id:"m41",t:"4.1 Maintenance Schedule",h:[
+     ["table",["Frequency","Tasks"],[
+       ["Daily","Clean/refill drinkers; check & top feed; remove mortality; stir wet litter; check fans/lights/water; secure predators; log records."],
+       ["Weekly","Scrub drinkers & feeders; refresh footbaths; sample-weigh; inspect mesh/curtains; check bait; back up records."],
+       ["Monthly","Deep-clean water tank & flush lines; service fans/motors; check roof/gutters/drainage; inspect fence; pest review; calibrate scales/timers."],
+       ["Per batch","Full clean-out & disinfection; repair floors/equipment; rest house before restocking."],
+       ["Quarterly/annual","Repaint/repair structure; overhaul electrical & solar; service generator; review biosecurity & vaccination with vet."]]]
+   ]},
+   {id:"m42",t:"4.2 Clean-out Between Batches",h:[
+     ["p","The break between batches is when you break the disease cycle. Do it thoroughly every time."],
+     ["ol",["Remove all birds, then all litter and manure.",
+       "Dry-clean: sweep dust, feathers, caked matter from every surface including rafters.",
+       "Wash: scrub floors, walls, feeders, drinkers with detergent; dismantle equipment.",
+       "Disinfect all surfaces and equipment at label strength; flush and sanitise water lines.",
+       "Dry and rest empty (ideally 1–2 weeks) to starve remaining pathogens.",
+       "Restock only into a clean, dry, repaired, re-littered house with fresh footbaths."]],
+     ["note","warn","Water lines matter most:","Warm pipes grow biofilm that shrugs off surface cleaning. Flush and sanitise the whole line every turnaround."]
+   ]},
+   {id:"m43",t:"4.3 Equipment Care",h:[
+     ["ul",["Feeders/drinkers: check daily; scrub on schedule; replace cracked units.",
+       "Fans/motors: clear dust monthly, check belts/bearings — a failed fan in a heatwave kills fast.",
+       "Water pump/tank: inspect leaks and pressure; keep a spare for hot season.",
+       "Lighting/timers: test timer programmes (critical for layers); replace failing LEDs.",
+       "Power/solar: clean panels, check batteries, test the generator monthly under load.",
+       "Structure: after storms check roof, curtains, mesh, drainage."]]
+   ]},
+   {id:"m44",t:"4.4 Waste & Manure",h:[
+     ["ul",["Compost manure into saleable organic fertiliser rather than letting it accumulate wet.",
+       "Keep the store dry and away from water and houses.",
+       "Drain wash-down water away from clean areas.",
+       "Compost or field-apply spent litter; never spread near active houses."]],
+     ["note","ok","By-product income:","Composted manure and spent litter sell as organic fertiliser to nearby farms and gardens — turning a cost into revenue."]
+   ]},
+   {id:"m45",t:"4.5 Troubleshooting",h:[
+     ["table",["Symptom","Likely cause","Action"],[
+       ["Drop in egg production","Light cut, heat, disease, low Ca, stress","Check light hours; cool; raise Ca; rule out disease"],
+       ["Thin/soft shells","Low Ca; heat; ageing; IB","Raise limestone/oyster shell; cool; vet check"],
+       ["Slow broiler growth","Low protein/energy; heat; wet litter","Check ration; cool; dry litter; health check"],
+       ["High feed, poor gain","Wastage; rancid feed; parasites","Raise feeders; fresh feed; deworm"],
+       ["Feather pecking","Crowding; bright light; low protein","Reduce density; dim light; check protein"],
+       ["Wet/caked litter","Water spill; poor airflow; scours","Fix leaks; improve airflow; check gut health"],
+       ["Rising mortality","Disease; heat; predator; pile-up","Isolate & diagnose; cool; secure; call vet"],
+       ["Feed refusal","Rancid feed; foul water; illness","Replace feed; clean water; health check"]]]
+   ]}
+ ]},
+ {part:"Part 5 — Appendices", secs:[
+   {id:"m5a",t:"A. Nutrient Targets",h:[
+     ["table",["Line","Protein","Calcium","Note"],[
+       ["Broiler starter","22–23%","~0.9–1.0%","0–3 wk"],
+       ["Broiler grower","18–20%","~0.8–1.0%","3 wk–market"],
+       ["Layer pullet","16–18%","~1.0%","Low Ca until lay"],
+       ["Layer ration","16–18%","3.5–4.0%","From first egg"]]]
+   ]},
+   {id:"m5b",t:"B. KPI Benchmarks",h:[
+     ["table",["Metric","Good target","Meaning"],[
+       ["Broiler FCR","1.6–1.8","kg feed per kg live weight — lower is better"],
+       ["Broiler market age","~5–6 wk","To target weight"],
+       ["Broiler mortality","< 5% / batch","Whole grow-out"],
+       ["Layer peak lay rate","85–95%","Hens laying per day at peak"],
+       ["Layer mortality","< 1% / month","Healthy flock"],
+       ["Dirty/cracked eggs","< 3–5%","Nesting & collection quality"]]],
+     ["note","ok","","This app is a general operational guide. Confirm veterinary, regulatory, and biosecurity specifics with local DA/BAI and a licensed veterinarian."]
+   ]}
+ ]}
+];
+function renderManual(){
+  const nav=document.getElementById('mnav'),body=document.getElementById('mbody');nav.innerHTML='';body.innerHTML='';
+  MANUAL.forEach(part=>{const pa=document.createElement('a');pa.className='part';pa.textContent=part.part;pa.href='#'+part.secs[0].id;nav.appendChild(pa);
+    part.secs.forEach(sec=>{const a=document.createElement('a');a.className='sub';a.textContent=sec.t;a.href='#'+sec.id;nav.appendChild(a);
+      const h2=document.createElement('h2');h2.id=sec.id;h2.textContent=sec.t;body.appendChild(h2);
+      sec.h.forEach(b=>body.appendChild(mBlock(b)));});});
+}
+function mBlock(b){const type=b[0];
+  if(type==='p'){const p=document.createElement('p');p.textContent=b[1];return p;}
+  if(type==='h3'){const h=document.createElement('h3');h.textContent=b[1];return h;}
+  if(type==='ul'||type==='ol'){const l=document.createElement(type);b[1].forEach(li=>{const e=document.createElement('li');e.textContent=li;l.appendChild(e);});return l;}
+  if(type==='note'){const d=document.createElement('div');d.className='note'+(b[1]==='warn'?' warn':'');d.innerHTML=(b[2]?'<b>'+b[2]+'</b> ':'')+b[3];return d;}
+  if(type==='table'){const t=document.createElement('table');t.className='mtable';const th=document.createElement('thead'),htr=document.createElement('tr');
+    b[1].forEach(x=>{const c=document.createElement('th');c.textContent=x;htr.appendChild(c);});th.appendChild(htr);t.appendChild(th);
+    const tb=document.createElement('tbody');b[2].forEach(row=>{const tr=document.createElement('tr');row.forEach(c=>{const td=document.createElement('td');td.textContent=c;tr.appendChild(td);});tb.appendChild(tr);});t.appendChild(tb);return t;}
+  return document.createElement('div');
+}
+
+/* ============================================================
+   SCAN · TAG & TRACE  (barcode camera + USB/BT scanner + RFID)
+   ============================================================ */
+let units=load(LS.units,{});      // code -> unit record
+let scanLog=load(LS.scans,[]);    // recent scans
+const saveUnits=()=>localStorage.setItem(LS.units,JSON.stringify(units));
+const saveScans=()=>localStorage.setItem(LS.scans,JSON.stringify(scanLog));
+
+const STATUSES=[
+ {id:'identify',label:'Identify'},{id:'healthy',label:'Healthy'},{id:'vaccinated',label:'Vaccinated'},
+ {id:'weighed',label:'Weighed'},{id:'treatment',label:'For treatment'},{id:'transferred',label:'Transferred'},
+ {id:'sold',label:'Sold'},{id:'mortality',label:'Mortality'}];
+const statLabel=id=>(STATUSES.find(s=>s.id===id)||{label:id}).label;
+let scanMode='identify', scanWeight=null, scanBatch='';
+
+/* ----- feedback: beep + haptic + flash ----- */
+let actx=null;
+function beep(ok=true){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+  const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=ok?900:300;o.type='square';
+  o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(.05,actx.currentTime);
+  g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+.12);o.start();o.stop(actx.currentTime+.12);}catch(e){}}
+function flash(id){const f=document.getElementById(id);if(!f)return;f.classList.remove('go');void f.offsetWidth;f.classList.add('go');}
+
+/* ----- the one handler every source feeds ----- */
+let lastScan={code:'',t:0};
+function handleScan(code,source){
+  code=(code||'').trim();if(!code)return;
+  const now=Date.now();
+  if(code===lastScan.code&&now-lastScan.t<1400)return; // debounce repeats (camera streams, double-triggers)
+  lastScan={code,t:now};
+  let u=units[code];
+  if(!u)u=units[code]={code,kind:'bird',batchId:scanBatch||'',status:scanMode,weight:null,created:now,lastSeen:now,events:[]};
+  u.lastSeen=now;if(scanBatch)u.batchId=scanBatch;
+  const ev={t:now,status:scanMode,source};
+  if(scanMode==='weighed'&&scanWeight){ev.weight=scanWeight;u.weight=scanWeight;}
+  if(scanMode!=='identify')u.status=scanMode;
+  u.events.push(ev);
+  scanLog.unshift({code,status:scanMode,t:now,source,weight:ev.weight||null});
+  if(scanLog.length>200)scanLog.length=200;
+  saveUnits();saveScans();
+  beep();if(navigator.vibrate)try{navigator.vibrate(35);}catch(e){}
+  flash('fieldFlash');if(source==='camera')flash('camFlash');
+  renderScanLog();renderRegistry();updateScanKpis();refreshCmd();
+}
+
+/* ----- mode selector + params ----- */
+function renderScanControls(){
+  const m=document.getElementById('scanMode');m.innerHTML='';
+  STATUSES.forEach(s=>{const b=document.createElement('button');b.textContent=s.label;
+    b.className=s.id===scanMode?'on':'';b.onclick=()=>{scanMode=s.id;renderScanControls();focusScan();};m.appendChild(b);});
+  const p=document.getElementById('scanParams');
+  let html='';
+  if(scanMode==='weighed')html+=`<div class="p"><label>Weight (kg)</label><input class="inp" type="number" step="0.01" min="0" id="s_wt" value="${scanWeight||''}" placeholder="0.00"></div>`;
+  html+=`<div class="p"><label>Link to batch</label><select id="s_batch" style="background:rgba(16,38,63,.6);border:1px solid var(--hair);border-radius:8px;padding:7px 9px;color:var(--text);font-size:13px">
+    <option value="">— none —</option>${batches.map(b=>`<option value="${b.id}" ${b.id===scanBatch?'selected':''}>${b.name}</option>`).join('')}</select></div>`;
+  html+=`<div class="p" style="color:var(--muted);font-family:var(--mono);font-size:12px">Active mode: <b style="color:var(--signal)">${statLabel(scanMode)}</b></div>`;
+  p.innerHTML=html;
+  const wt=document.getElementById('s_wt');if(wt)wt.addEventListener('input',e=>scanWeight=parseFloat(e.target.value)||null);
+  const bt=document.getElementById('s_batch');if(bt)bt.addEventListener('change',e=>scanBatch=e.target.value);
+}
+
+/* ----- camera (BarcodeDetector) ----- */
+let camStream=null,camRAF=null,detector=null;
+async function startCam(){
+  const video=document.getElementById('camVideo'),status=document.getElementById('camStatus');
+  if(!('BarcodeDetector' in window)){status.textContent='This browser can\u2019t decode with the camera. Use the scanner / RFID field or manual entry (Chrome on Android supports camera decoding).';return;}
+  try{
+    if(!detector){const fmts=await BarcodeDetector.getSupportedFormats?.().catch(()=>null);
+      detector=new BarcodeDetector({formats:(fmts&&fmts.length)?fmts:['qr_code','code_128','ean_13','ean_8','code_39','codabar','upc_a','upc_e','itf','data_matrix']});}
+    camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+    video.srcObject=camStream;await video.play();
+    document.getElementById('camWrap').classList.add('live');
+    status.textContent='Scanning\u2026 point at a barcode or QR code.';
+    const loop=async()=>{if(!camStream)return;
+      try{const codes=await detector.detect(video);if(codes&&codes.length)handleScan(codes[0].rawValue,'camera');}catch(e){}
+      camRAF=requestAnimationFrame(loop);};loop();
+  }catch(e){status.textContent='Camera unavailable: '+(e.message||e.name||e)+'. Grant camera permission, or use the scanner / RFID field.';}
+}
+function stopCam(){if(camRAF)cancelAnimationFrame(camRAF);camRAF=null;
+  if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null;}
+  document.getElementById('camWrap').classList.remove('live');
+  const s=document.getElementById('camStatus');if(s)s.textContent='Camera stopped.';}
+
+/* ----- scanner field + global keyboard-wedge capture ----- */
+function focusScan(){const f=document.getElementById('scanField');
+  if(f&&document.getElementById('scan').classList.contains('active'))setTimeout(()=>f.focus(),40);}
+document.getElementById('scanForm').addEventListener('submit',e=>{e.preventDefault();
+  const f=document.getElementById('scanField');handleScan(f.value,'scanner');f.value='';f.focus();});
+let wBuf='',wStart=0,wLast=0;
+document.addEventListener('keydown',e=>{
+  const a=document.activeElement,editable=a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.tagName==='SELECT');
+  if(editable)return; // never hijack typing in a field (scanField has its own handler)
+  const now=Date.now();
+  if(e.key==='Enter'){if(wBuf.length>=3&&(now-wStart)<800){handleScan(wBuf,'scanner');}wBuf='';return;}
+  if(e.key.length===1){if(now-wLast>110){wBuf='';wStart=now;}wBuf+=e.key;wLast=now;}
+});
+
+/* ----- renderers ----- */
+function updateScanKpis(){
+  const total=Object.keys(units).length;
+  const t0=new Date();t0.setHours(0,0,0,0);const tMid=t0.getTime();
+  const todayScans=scanLog.filter(s=>s.t>=tMid).length;
+  const mort=Object.values(units).filter(u=>u.status==='mortality').length;
+  const el=document.getElementById('scanKpis');if(!el)return;
+  el.innerHTML=kpiCard('Tagged units',total,'',svg('birds'))+
+    kpiCard('Scans today',todayScans,'',svg('scan'))+
+    kpiCard('Flagged mortality',mort,'',svg('alert'));
+  animateCounts(el);
+}
+function renderScanLog(){
+  const box=document.getElementById('scanLog');if(!box)return;
+  if(!scanLog.length){box.innerHTML='<div class="empty">No scans yet. Pick a mode and scan a code.</div>';return;}
+  box.innerHTML='';scanLog.slice(0,40).forEach(s=>{
+    const d=new Date(s.t),tm=d.toLocaleTimeString('en-PH',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+    const el=document.createElement('div');el.className='slog';
+    el.innerHTML=`<span class="stat ${s.status}">${statLabel(s.status)}</span>
+      <span class="sc">${s.code}${s.weight?' · '+s.weight+'kg':''}</span>
+      <span class="src">${s.source}</span><span class="st">${tm}</span>`;box.appendChild(el);});
+}
+let regFilter='';
+function renderRegistry(){
+  const tb=document.getElementById('regTable');if(!tb)return;
+  let list=Object.values(units).sort((a,b)=>b.lastSeen-a.lastSeen);
+  if(regFilter){const q=regFilter.toLowerCase();list=list.filter(u=>u.code.toLowerCase().includes(q)||statLabel(u.status).toLowerCase().includes(q));}
+  document.getElementById('regCount').textContent=Object.keys(units).length?Object.keys(units).length+' units tagged'+(regFilter?` · ${list.length} match`:''):'';
+  if(!list.length){tb.innerHTML='<tr><td><div class="empty">'+(Object.keys(units).length?'No matches.':'No tagged units yet — scan a code above.')+'</div></td></tr>';return;}
+  const bname=id=>{const b=batches.find(x=>x.id===id);return b?b.name:'—';};
+  let h='<thead><tr><th>Code</th><th>Status</th><th>Batch</th><th>Weight</th><th>Scans</th><th>Last seen</th><th></th></tr></thead><tbody>';
+  list.forEach(u=>{const d=new Date(u.lastSeen);
+    h+=`<tr data-code="${u.code}"><td>${u.code}</td><td><span class="stat ${u.status}">${statLabel(u.status)}</span></td>
+      <td>${bname(u.batchId)}</td><td>${u.weight?u.weight+' kg':'—'}</td><td>${u.events.length}</td>
+      <td>${d.toLocaleDateString('en-PH',{month:'short',day:'numeric'})} ${d.toLocaleTimeString('en-PH',{hour:'2-digit',minute:'2-digit',hour12:false})}</td>
+      <td><button class="del" data-del="${u.code}">×</button></td></tr>`;});
+  h+='</tbody>';tb.innerHTML=h;
+  tb.querySelectorAll('tr[data-code]').forEach(tr=>tr.addEventListener('click',e=>{
+    if(e.target.closest('[data-del]'))return;toggleHist(tr,tr.dataset.code);}));
+  tb.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',ev=>{ev.stopPropagation();
+    if(confirm('Delete unit '+b.dataset.del+'?')){delete units[b.dataset.del];saveUnits();renderRegistry();updateScanKpis();refreshCmd();}}));
+}
+function toggleHist(tr,code){
+  const nx=tr.nextElementSibling;
+  if(nx&&nx.classList.contains('histrow')){nx.remove();return;}
+  const u=units[code];if(!u)return;
+  const row=document.createElement('tr');row.className='histrow';
+  const events=u.events.slice(-12).reverse().map(e=>{const d=new Date(e.t);
+    return `<div>${d.toLocaleString('en-PH',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})} · ${statLabel(e.status)}${e.weight?' · '+e.weight+'kg':''} · via ${e.source}</div>`;}).join('');
+  row.innerHTML=`<td colspan="7"><div class="unithist"><b style="color:var(--signal)">History · ${code}</b>${events||'<div>No events.</div>'}</div></td>`;
+  tr.after(row);
+}
+document.getElementById('regSearch').addEventListener('input',e=>{regFilter=e.target.value;renderRegistry();});
+document.getElementById('camStart').addEventListener('click',startCam);
+document.getElementById('camStop').addEventListener('click',stopCam);
+document.getElementById('clearUnits').addEventListener('click',()=>{
+  if(Object.keys(units).length&&confirm('Clear the entire bird/unit registry and scan log?')){units={};scanLog=[];saveUnits();saveScans();renderScan();refreshCmd();}});
+document.getElementById('exportUnits').addEventListener('click',()=>{
+  if(!Object.keys(units).length){alert('No units to export.');return;}
+  const bname=id=>{const b=batches.find(x=>x.id===id);return b?b.name:'';};
+  const head='Code,Status,Batch,Weight_kg,Scans,Created,LastSeen\n';
+  const rows=Object.values(units).map(u=>[u.code,statLabel(u.status),bname(u.batchId),u.weight||'',u.events.length,
+    new Date(u.created).toISOString(),new Date(u.lastSeen).toISOString()].join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([head+rows],{type:'text/csv'}));
+  a.download='cyrabell_chickenfarm_units.csv';a.click();});
+function renderScan(){renderScanControls();renderScanLog();renderRegistry();updateScanKpis();}
+
+/* ============================================================
+   NAV / CLOCK / INIT
+   ============================================================ */
+const CRUMBS={cmd:'COMMAND',feed:'FEED CALCULATOR',planning:'PLANNING',records:'RECORDS',scan:'SCAN · TAG & TRACE',manual:'MANUAL'};
+function show(view){
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===view));
+  document.querySelectorAll('#rnav button,#mtab button').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
+  document.getElementById('crumb').textContent=CRUMBS[view]||'';
+  window.scrollTo({top:0,behavior:'smooth'});
+  if(view!=='scan')stopCam();
+  if(view==='cmd')refreshCmd();
+  if(view==='records')setTimeout(()=>drawScope('chart',recs),60);
+  if(view==='scan'){renderScan();focusScan();}
+}
+document.querySelectorAll('#rnav button,#mtab button,[data-view]').forEach(b=>{
+  if(b.dataset.view)b.addEventListener('click',()=>show(b.dataset.view));});
+window.addEventListener('resize',()=>{
+  if(document.getElementById('cmd').classList.contains('active'))drawScope('scope',recs);
+  if(document.getElementById('records').classList.contains('active'))drawScope('chart',recs);});
+
+function tick(){const d=new Date();
+  document.getElementById('clkTime').textContent=d.toLocaleTimeString('en-PH',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+  document.getElementById('clkDate').textContent=d.toLocaleDateString('en-PH',{weekday:'short',month:'short',day:'numeric',year:'numeric'}).toUpperCase();}
+tick();setInterval(tick,1000);
+
+renderFeed();renderManual();renderRecs();renderPlanning();renderScan();refreshCmd();
+</script>
+</body>
+</html>
